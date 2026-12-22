@@ -1,0 +1,6 @@
+Device: FW-001 (North Substation Perimeter Firewall)
+Ticket: CHG-1001
+Verified At: 2026-12-09 14:22 UTC
+Performer: J. Patel
+Observed Firmware Version: 7.4.3-hf2 (prior: 7.4.2)
+Status: Post-change health check passed.

@@ -1,0 +1,3 @@
+ticket_id,asset_id,work_date,status,proof_file,notes
+CHG-1001,FW-001,2026-12-09,Closed,fw-001-patch-verification-2026-12-09.txt,"Firmware patched to 7.4.3-hf2; device verification record saved."
+CHG-1002,FW-002,2026-12-11,Closed,MISSING,"Ticket closed after maintenance window; no device verification file attached."

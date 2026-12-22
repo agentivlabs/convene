@@ -1,0 +1,16 @@
+title = "Convene gitleaks configuration"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Audited synthetic test fixtures, translation catalogs, and keyboard shortcut definitions"
+paths = [
+  '''^apps/server/testkit/fixtures/''',
+  '''^apps/server/src/peer/fixtures/localhost-key\.pem$''',
+  '''^apps/(web|mobile|desktop)/src/i18n/translations/.*\.json$''',
+  '''^packages/shared/src/keybindings\.ts$''',
+  '''^evals/mcp-tool-use/cases/secrets\.ndjson$''',
+  '''^infra/relay/testkit/story/Crypto\.ts$''',
+  '''\.test\.(ts|tsx|js|mjs)$''',
+]

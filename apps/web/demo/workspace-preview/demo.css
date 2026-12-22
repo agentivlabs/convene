@@ -1,0 +1,32 @@
+@import "../../src/index.css";
+@source "../../src";
+@source ".";
+
+:root {
+  color-scheme: light !important;
+  --demo-banner-height: 28px;
+  --workspace-controls-top: var(--demo-banner-height);
+}
+
+html,
+body {
+  color-scheme: light !important;
+  background-color: oklch(0.992 0 0);
+}
+
+.workspace-demo-shell [data-slot="sidebar-wrapper"],
+.workspace-demo-shell [data-slot="sidebar-inset"] {
+  height: calc(100dvh - var(--demo-banner-height)) !important;
+  min-height: 0 !important;
+}
+
+.workspace-demo-shell [data-slot="sidebar-container"] {
+  top: var(--demo-banner-height) !important;
+  height: calc(100dvh - var(--demo-banner-height)) !important;
+}
+
+.workspace-demo-chat-pane > [data-slot="sidebar-inset"] {
+  flex: 1 1 0% !important;
+  height: auto !important;
+  min-height: 0 !important;
+}
