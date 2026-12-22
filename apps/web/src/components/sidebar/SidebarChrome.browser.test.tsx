@@ -34,8 +34,8 @@ function createOfflineRegistry() {
   return registry;
 }
 
-describe("SidebarChromeHeader Roundtable brand lockup", () => {
-  it("renders the 20x20 Roundtable icon with Convene label and no T3 Code text", async () => {
+describe("SidebarChromeHeader Spire brand lockup", () => {
+  it("renders the 20x20 Spire icon with Convene label and no T3 Code text", async () => {
     await page.viewport(1280, 800);
     using stack = new DisposableStack();
     const previousSettings = getClientSettings();
@@ -71,8 +71,8 @@ describe("SidebarChromeHeader Roundtable brand lockup", () => {
     expect(icon).not.toBeNull();
     expect(icon!.getAttribute("viewBox")).toBe("0 0 128 128");
     expect(icon!.querySelector("rect")?.getAttribute("rx")).toBe("28");
-    expect(icon!.querySelectorAll("path")).toHaveLength(4);
-    expect(icon!.querySelector("circle")?.getAttribute("r")).toBe("9.5");
+    expect(icon!.querySelectorAll("path")).toHaveLength(2);
+    expect(icon!.querySelector("circle")).toBeNull();
 
     const iconRect = icon!.getBoundingClientRect();
     expect(Math.round(iconRect.width)).toBe(20);
@@ -90,7 +90,7 @@ describe("SidebarChromeHeader Roundtable brand lockup", () => {
 });
 
 describe("Convene monochrome inline mark", () => {
-  it("renders Roundtable geometry via currentColor for ConveneMark and T3Wordmark", async () => {
+  it("renders Spire geometry via currentColor for ConveneMark and T3Wordmark", async () => {
     await using screen = await render(
       <div>
         <ConveneMark data-testid="convene-mark" className="size-4" aria-hidden />
@@ -104,17 +104,15 @@ describe("Convene monochrome inline mark", () => {
       expect(svg!.getAttribute("viewBox")).toBe("0 0 64 64");
       expect(svg!.querySelector("rect")).toBeNull();
       const paths = [...svg!.querySelectorAll("path")];
-      expect(paths).toHaveLength(4);
+      expect(paths).toHaveLength(2);
       for (const path of paths) {
         expect(path.getAttribute("fill")).toBe("currentColor");
       }
-      const hub = svg!.querySelector("circle");
-      expect(hub?.getAttribute("r")).toBe("9.5");
-      expect(hub?.getAttribute("fill")).toBe("currentColor");
+      expect(svg!.querySelector("circle")).toBeNull();
     }
   });
 
-  it("renders monochrome Roundtable mark and Convene label in StandalonePageHeader", async () => {
+  it("renders monochrome Spire mark and Convene label in StandalonePageHeader", async () => {
     await using screen = await render(
       <StandalonePageHeader title="Pairing" description="Confirm this environment." />,
     );

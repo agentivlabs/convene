@@ -1,6 +1,6 @@
 <p align="center">
   <a href="https://agentivlabs.ai">
-    <img src="../assets/convene-roundtable-icon.png" width="80" height="80" alt="Convene logo" />
+    <img src="../assets/convene-icon.png" width="80" height="80" alt="Convene logo" />
   </a>
 </p>
 
@@ -464,7 +464,7 @@ docs/
   user/             Operator guides (install, providers, SSH/remote access, permissions, FAQ)
   operations/       Development runbook, devcontainer, and release engineering notes
   internals/        Architecture and environment-auth references
-assets/             Convene Roundtable application and web icons
+assets/             Convene application and web icons
 LICENSE             MIT license and copyright notices
 TRADEMARK.md        Upstream trademark and fork policy retained for reference
 ```

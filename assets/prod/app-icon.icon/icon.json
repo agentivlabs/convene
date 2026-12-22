@@ -6,8 +6,8 @@
     {
       "layers": [
         {
-          "image-name": "roundtable.svg",
-          "name": "Roundtable",
+          "image-name": "spire.svg",
+          "name": "Spire",
           "position": {
             "scale": 8,
             "translation-in-points": [0, 0]

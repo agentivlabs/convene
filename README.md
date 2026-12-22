@@ -1,6 +1,6 @@
 <p align="center">
   <a href="https://agentivlabs.ai">
-    <img src="./assets/convene-roundtable-icon.png" width="80" height="80" alt="Convene logo" />
+    <img src="./assets/convene-icon.png" width="80" height="80" alt="Convene logo" />
   </a>
 </p>
 
