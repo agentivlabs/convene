@@ -11,6 +11,7 @@ import { render } from "../../../test/render";
 import { environmentCatalog } from "../../connection/catalog";
 import { connectionAtomRuntime } from "../../connection/runtime";
 import { __setClientSettingsForTests, getClientSettings } from "../../hooks/useSettings";
+import { AboutVersionTitle } from "../settings/AboutVersionTitle";
 import { ConveneMark } from "../ConveneMark";
 import { T3Wordmark } from "../T3Wordmark";
 import { SharedTooltipProvider } from "../ui/shared-tooltip";
@@ -35,7 +36,7 @@ function createOfflineRegistry() {
 }
 
 describe("SidebarChromeHeader Spire brand lockup", () => {
-  it("renders the 20x20 Spire icon with Convene label and no T3 Code text", async () => {
+  it("renders the 20x20 Spire icon with Convene label, Beta badge, and no T3 Code text", async () => {
     await page.viewport(1280, 800);
     using stack = new DisposableStack();
     const previousSettings = getClientSettings();
@@ -63,7 +64,10 @@ describe("SidebarChromeHeader Spire brand lockup", () => {
       '[data-slot="sidebar-brand-lockup"]',
     );
     expect(lockup).not.toBeNull();
-    expect(lockup!.textContent).toBe("Convene");
+    expect(lockup!.textContent).toBe("ConveneBeta");
+    const badge = lockup!.querySelector<HTMLElement>('[data-slot="sidebar-brand-stage-badge"]');
+    expect(badge).not.toBeNull();
+    expect(badge!.textContent).toBe("Beta");
     expect(screen.container.textContent).not.toContain("T3 Code");
     expect(screen.container.textContent).not.toContain("Code");
 
@@ -112,7 +116,7 @@ describe("Convene monochrome inline mark", () => {
     }
   });
 
-  it("renders monochrome Spire mark and Convene label in StandalonePageHeader", async () => {
+  it("renders monochrome Spire mark, Convene label, and Beta badge in StandalonePageHeader", async () => {
     await using screen = await render(
       <StandalonePageHeader title="Pairing" description="Confirm this environment." />,
     );
@@ -120,6 +124,25 @@ describe("Convene monochrome inline mark", () => {
     const svg = screen.container.querySelector<SVGSVGElement>("svg");
     expect(svg?.getAttribute("viewBox")).toBe("0 0 64 64");
     expect(screen.container.textContent).toContain("Convene");
+    expect(
+      screen.container.querySelector<HTMLElement>('[data-slot="standalone-brand-stage-badge"]')
+        ?.textContent,
+    ).toBe("Beta");
     expect(screen.container.textContent).not.toContain("T3 Code");
+  });
+
+  it("renders Convene Beta with version copy control in AboutVersionTitle", async () => {
+    await using screen = await render(
+      <SharedTooltipProvider>
+        <AboutVersionTitle />
+      </SharedTooltipProvider>,
+    );
+
+    expect(screen.container.textContent).toContain("Convene");
+    expect(
+      screen.container.querySelector<HTMLElement>('[data-slot="about-brand-stage-badge"]')
+        ?.textContent,
+    ).toBe("Beta");
+    expect(screen.container.querySelector("code")?.textContent?.trim().length).toBeGreaterThan(0);
   });
 });

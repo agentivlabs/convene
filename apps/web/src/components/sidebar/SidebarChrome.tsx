@@ -175,7 +175,7 @@ function SidebarBrand({ onBackdrop }: { onBackdrop: boolean }) {
   const gt = useGT();
   return (
     <Link
-      aria-label={gt`Convene home`}
+      aria-label={gt`Convene Beta home`}
       className={cn(
         "relative z-10 ml-[var(--workspace-titlebar-content-left)] hidden h-7 w-fit min-w-0 shrink-0 items-center overflow-hidden rounded-md outline-hidden ring-ring focus-visible:ring-2 focus-visible:ring-inset md:flex",
         onBackdrop ? "text-white" : "text-convene-wordmark",
@@ -201,6 +201,20 @@ function SidebarBrandMark({ onBackdrop }: { onBackdrop: boolean }) {
         {/* oxlint-disable-next-line t3code/no-untranslated-copy -- product wordmark */}
         {"Convene"}
       </span>
+      <Badge
+        data-slot="sidebar-brand-stage-badge"
+        size="sm"
+        variant={onBackdrop ? "secondary" : "outline"}
+        className={cn(
+          "px-1.5 font-semibold tracking-wide uppercase",
+          onBackdrop
+            ? "border-white/25 bg-white/15 text-white"
+            : "border-convene-wordmark/20 bg-convene-wordmark/8 text-convene-wordmark dark:border-convene-wordmark/30 dark:bg-convene-wordmark/14",
+        )}
+      >
+        {/* oxlint-disable-next-line t3code/no-untranslated-copy -- release stage badge */}
+        {"Beta"}
+      </Badge>
     </span>
   );
 }

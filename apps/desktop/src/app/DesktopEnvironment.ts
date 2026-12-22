@@ -111,7 +111,8 @@ export function resolveDesktopAppBranding(input: {
   return {
     baseName: APP_BASE_NAME,
     stageLabel,
-    displayName: `${APP_BASE_NAME} (${stageLabel})`,
+    displayName:
+      stageLabel === "Beta" ? `${APP_BASE_NAME} Beta` : `${APP_BASE_NAME} (${stageLabel})`,
   };
 }
 

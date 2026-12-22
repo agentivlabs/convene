@@ -3,6 +3,7 @@ import { msg, T, useGT, useMessages } from "gt-react";
 
 import { APP_VERSION } from "../../branding";
 import { useCopyToClipboard } from "../../hooks/useCopyToClipboard";
+import { Badge } from "../ui/badge";
 import { InlineButton } from "../ui/button";
 import { stackedThreadToast, toastManager } from "../ui/toast";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
@@ -28,9 +29,19 @@ export function AboutVersionTitle() {
   });
 
   return (
-    <span className="inline-flex items-baseline gap-2">
-      <span>
-        <T>Version</T>
+    <span className="inline-flex items-center gap-2">
+      <span className="inline-flex items-center gap-1.5">
+        {/* oxlint-disable-next-line t3code/no-untranslated-copy -- product name */}
+        <span>Convene</span>
+        <Badge
+          data-slot="about-brand-stage-badge"
+          size="sm"
+          variant="secondary"
+          className="px-1.5 font-semibold tracking-wide uppercase"
+        >
+          {/* oxlint-disable-next-line t3code/no-untranslated-copy -- release stage badge */}
+          {"Beta"}
+        </Badge>
       </span>
       <code className="text-2xs font-medium">
         <SharedTooltipTrigger

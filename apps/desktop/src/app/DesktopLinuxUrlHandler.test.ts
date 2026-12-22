@@ -37,7 +37,7 @@ const makeEnvironment = (path: Path.Path, overrides: Record<string, unknown> = {
     platform: "linux",
     isPackaged: true,
     isDevelopment: false,
-    displayName: "Convene (Beta)",
+    displayName: "Convene Beta",
     linuxDesktopEntryName: "ai.agentivlabs.convene.desktop",
     linuxApplicationsDir: "/home/alice/.local/share/applications",
     desktopLauncherPath: Option.none(),
@@ -288,7 +288,7 @@ describe("DesktopLinuxUrlHandler", () => {
       assert.include(
         recorded.files[0]?.content,
         DesktopLinuxUrlHandler.renderUrlHandlerDesktopEntry({
-          displayName: "Convene (Beta)",
+          displayName: "Convene Beta",
           execTarget: process.execPath,
           scheme: "convene",
           iconPath: "/home/alice/.local/share/icons/ai.agentivlabs.convene.desktop.png",

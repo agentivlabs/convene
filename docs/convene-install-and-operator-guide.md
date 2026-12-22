@@ -4,10 +4,10 @@
   </a>
 </p>
 
-<h1 align="center">Convene Install, Platform &amp; Operator Guide</h1>
+<h1 align="center">Convene Beta Install, Platform &amp; Operator Guide</h1>
 
 <p align="center">
-  An open-source AI workspace for utility operations, compliance preparation, and business teams.
+  An open-source AI workspace (Beta) for utility operations, compliance preparation, and business teams.
 </p>
 
 <p align="center">
@@ -26,9 +26,9 @@
 
 ## Current Status
 
-This companion guide reflects **Convene `0.1.16`** as built from this source revision:
+This companion guide reflects **Convene Beta (`0.1.16`)** as built from this source revision. Convene's active Beta release stage is distinct from prebuilt installer distribution, which is not published yet:
 
-| Capability | Status (`0.1.16` source) | Notes |
+| Capability | Status (Beta `0.1.16` source) | Notes |
 | --- | --- | --- |
 | Convene Desktop & Web UI (from source) | ✅ Working | Built on Electron `44.12.2`, Node `26.14.0`, `pnpm@12.26.0` via `vp` |
 | Headless server & browser UI | ✅ Working | `vp run dev` (dev) or built `node apps/server/dist/bin.mjs` |

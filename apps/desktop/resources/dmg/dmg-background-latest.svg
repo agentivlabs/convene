@@ -21,7 +21,8 @@
     <path d="M 16,32 A 16,16 0 0 1 32,16 L 32,24 A 8,8 0 0 0 24,32 Z" opacity="0.72"/>
     <path d="M 48,16 L 16,48 L 32,48 Z"/>
   </svg>
-  <text x="320" y="104" fill="#303034" font-family="Helvetica" font-size="23" font-weight="700" text-anchor="middle">Drag Convene into Applications.</text>
+  <text x="608" y="38" fill="#626269" font-family="Helvetica" font-size="9" font-weight="600" text-anchor="end">BETA</text>
+  <text x="320" y="104" fill="#303034" font-family="Helvetica" font-size="23" font-weight="700" text-anchor="middle">Drag Convene Beta into Applications.</text>
   <path d="M270 204Q320 179 370 204M358 190L370 204L351 209" stroke="#505057" stroke-width="2.2" fill="none" opacity="1" stroke-linecap="round" stroke-linejoin="round"/>
   <text x="320" y="367" fill="#626269" font-family="Helvetica" font-size="12" font-weight="400" text-anchor="middle">Once copied, open it from Applications.</text>
 </svg>

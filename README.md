@@ -4,9 +4,9 @@
   </a>
 </p>
 
-<h1 align="center">Convene</h1>
+<h1 align="center">Convene <sup>Beta</sup></h1>
 
-<p align="center">An open-source AI workspace for utility operations, compliance preparation, and business teams.</p>
+<p align="center">An open-source AI workspace (Beta) for utility operations, compliance preparation, and business teams.</p>
 
 <p align="center">
   <a href="#install"><strong>Install</strong></a> ·
@@ -36,9 +36,9 @@ It works with **Pi** *(recommended starting harness for utility teams)*, Claude 
 
 ## Install
 
-### Current availability (`0.1.16`)
+### Current availability (Beta · `0.1.16`)
 
-Convene is currently **build-from-source only**. Signed macOS/Windows/Linux downloads, Homebrew/Winget/Scoop/AUR/Nix packages, and iOS/Android store builds are **not published** yet.
+Convene is in active **Beta** (`0.1.16`) and is currently **build-from-source only**. Prebuilt signed macOS/Windows/Linux installers, Homebrew/Winget/Scoop/AUR/Nix packages, and iOS/Android store builds are **not published** yet.
 
 ### From source
 

@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import { ConveneMark } from "../ConveneMark";
+import { Badge } from "./badge";
 
 export function StandalonePage({ children }: { readonly children: ReactNode }) {
   return (
@@ -27,6 +28,15 @@ export function StandalonePageHeader({
           <ConveneMark className="size-4 shrink-0" aria-hidden />
           {/* oxlint-disable-next-line t3code/no-untranslated-copy -- product wordmark */}
           <span className="text-sm leading-none font-bold tracking-tight">Convene</span>
+          <Badge
+            data-slot="standalone-brand-stage-badge"
+            size="sm"
+            variant="outline"
+            className="border-convene-wordmark/20 bg-convene-wordmark/8 px-1.5 font-semibold tracking-wide uppercase text-convene-wordmark dark:border-convene-wordmark/30 dark:bg-convene-wordmark/14"
+          >
+            {/* oxlint-disable-next-line t3code/no-untranslated-copy -- release stage badge */}
+            {"Beta"}
+          </Badge>
         </span>
         {context ? <span className="text-sm">{context}</span> : null}
       </div>

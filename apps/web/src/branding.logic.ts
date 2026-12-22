@@ -4,8 +4,12 @@ export function formatAppDisplayName(input: {
   readonly baseName: string;
   readonly stageLabel: string;
 }): string {
-  if (input.stageLabel.trim().toLowerCase() === "latest") {
+  const normalizedStage = input.stageLabel.trim().toLowerCase();
+  if (normalizedStage === "latest") {
     return input.baseName;
+  }
+  if (normalizedStage === "beta") {
+    return `${input.baseName} Beta`;
   }
 
   return `${input.baseName} (${input.stageLabel})`;

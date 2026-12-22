@@ -73,7 +73,7 @@ describe("DesktopEnvironment", () => {
       assert.equal(production.baseDir, "/Users/alice/.convene");
       assert.equal(production.stateDir, "/Users/alice/.convene/userdata");
       assert.equal(production.branding.baseName, "Convene");
-      assert.equal(production.displayName, "Convene (Beta)");
+      assert.equal(production.displayName, "Convene Beta");
       assert.equal(production.appUserModelId, "ai.agentivlabs.convene");
       assert.equal(development.appUserModelId, "ai.agentivlabs.convene.dev");
       assert.equal(production.linuxDesktopEntryName, "ai.agentivlabs.convene.desktop");
