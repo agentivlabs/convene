@@ -26,17 +26,14 @@
 
 ## Current Status
 
-This companion guide reflects **Convene Beta (`0.1.16`)** as built from this source revision. Convene's active Beta release stage is distinct from prebuilt installer distribution, which is not published yet:
+This companion guide reflects **Convene Beta (`0.1.16`)** as built from this source revision. Convene runs as a web-first server serving the browser-based **Convene workspace** (with desktop and mobile browser support); prebuilt installers are not published:
 
 | Capability | Status (Beta `0.1.16` source) | Notes |
 | --- | --- | --- |
-| Convene Desktop & Web UI (from source) | ✅ Working | Built on Electron `44.12.2`, Node `26.14.0`, `pnpm@12.26.0` via `vp` |
-| Headless server & browser UI | ✅ Working | `vp run dev` (dev) or built `node apps/server/dist/bin.mjs` |
-| Native managed SSH remote environments | ✅ Working | Connect Desktop to a remote host running Convene server and providers |
+| Convene workspace (browser UI) & server (from source) | ✅ Working | Built on Node `26.14.0` and `pnpm@12.26.0` via `vp` (`vp run dev` or `vp run --filter t3 build`) |
+| Headless server & remote browser access | ✅ Working | `node apps/server/dist/bin.mjs serve`, accessible from desktop and mobile browsers over loopback, LAN, Tailscale, or SSH port forwarding |
 | 9 built-in harnesses + ACP Registry | ✅ Working | Harness CLIs are installed and authenticated separately on the execution host |
 | Local open models (Ollama / LM Studio / MLX / vLLM) | ✅ Working | Native in `Pi`, `OpenCode`, `Codex --oss`; local endpoint in `Claude Code` and `fx` |
-| Unsigned local desktop installers (`release/`) | ✅ Buildable from source | `vp run dist:desktop:dmg`, `dist:desktop:linux`, or `dist:desktop:win` |
-| Signed desktop installers | ⬜ Not published | Source builds only in this revision; no signed macOS, Windows, or Linux downloads yet |
 | Package-manager packages & mobile store builds | ⬜ Not published | No Homebrew, Winget, Scoop, AUR, Nix, App Store, or Google Play packages are published for Convene |
 | Live ITSM / CMMS / SIEM / HR connectors | ⬜ Not included | Evidence review works against scoped exports and local files |
 | Enterprise SSO, RBAC, org policies, centralized audit | ⬜ Deferred | Planned commercial **Convene Enterprise** scope; not built in this revision |
@@ -67,7 +64,7 @@ This companion guide reflects **Convene Beta (`0.1.16`)** as built from this sou
 
 ## What Convene Is and Why It Exists
 
-Convene is a desktop and web workspace for teams that want to use AI assistants against their own files, tickets, procedures, and evidence without handing control of their data or model choices to a closed vendor platform.
+Convene is a web-first AI workspace for teams that want to use AI assistants against their own files, tickets, procedures, and evidence without handing control of their data or model choices to a closed vendor platform.
 
 **Operational-technology (OT) and electric-utility origins.** Convene grew out of electric-utility operational and cybersecurity compliance work, including NERC CIP evidence gathering, patch and configuration-change review, and internal Reliability Standard Audit Worksheet (RSAW) preparation. In regulated OT environments:
 
@@ -83,19 +80,19 @@ Convene is an unofficial fork of T3 Code (https://github.com/pingdotgg/t3code), 
 
 ## Where Convene Runs (Architecture)
 
-Convene separates the **interface** (desktop app or browser) from the **execution environment** (local machine or remote server over SSH). Provider CLIs and files stay on the execution environment host.
+Convene separates the **interface** (the **Convene workspace** in any desktop or mobile browser) from the **execution environment** (your local machine or a managed Linux/macOS server). Provider CLIs and files stay on the execution environment host.
 
 ```
 +-------------------------------------------------------------------+
-|  Human Operator (Desktop App or Browser)                          |
+|  Human Operator (Convene workspace in Desktop or Mobile Browser)  |
 |  Reviews diffs, evidence citations, and explicit approval gates   |
 +---------------------------------+---------------------------------+
                                   |
-                  local loopback  |  or native SSH / LAN / Tailscale
+                  local loopback  |  or Tailscale / LAN / SSH tunnel
                                   v
 +-------------------------------------------------------------------+
 |  Convene Server (runs on the environment host)                    |
-|  Manages projects, parallel threads, subagents, permission modes  |
+|  Serves the Convene workspace; manages threads & permission modes |
 +---------------------------------+---------------------------------+
                                   |
               spawns installed    |  provider CLI on that same host
@@ -118,8 +115,8 @@ Convene separates the **interface** (desktop app or browser) from the **executio
 
 **Supported execution patterns:**
 
-- **Single workstation:** Run Convene Desktop or the local web server directly against folders on your macOS, Linux, or Windows (native or WSL2) machine.
-- **Desktop connected to a remote server over native SSH:** Keep files, provider credentials, and local GPU/MLX models on a dedicated Linux or macOS host and drive them from the Convene Desktop app over native SSH (configured in **Settings -> Environments**).
+- **Single workstation:** Run the Convene server locally against folders on your macOS, Linux, or Windows (native or WSL2) machine and open the Convene workspace in your browser.
+- **Managed remote host:** Keep files, provider credentials, and local GPU/MLX models on a dedicated Linux or macOS server running the Convene server, and open the Convene workspace from a desktop or mobile browser over Tailscale, LAN, or SSH port forwarding.
 - **Local-model operation:** Pair a local-capable harness (`Pi`, `OpenCode`, or `Codex --oss`) with a local inference server (`Ollama`, `LM Studio`, `vLLM`, `llama.cpp`, or `MLX`) when data must stay on local hardware.
 
 > **Data egress and provider boundary:** Convene passes prompts and file excerpts read during a thread to whichever AI harness and model you select on the execution host. Hosted/cloud models transmit that context to the selected provider under that provider's terms. Choosing a local model alone does not establish network isolation; verify with external egress blocked before relying on any local setup for restricted records.
@@ -210,28 +207,15 @@ curl -fsSL https://vite.plus | bash
 irm https://vite.plus/ps1 | iex
 ```
 
-### Platform-Specific Prerequisites (Desktop Artifacts and Native Telemetry)
+### Platform-Specific Prerequisites (Dev, Web Server & Optional Native Telemetry)
 
-| Platform | Dev & Web Server | Local Unsigned Desktop Installers (`release/`) |
+| Platform | Dev & Web Server | Optional Native Process Telemetry (`native/resource-monitor`) |
 | --- | --- | --- |
-| **macOS** (Apple Silicon & Intel) | `git`, `vp` | Xcode Command Line Tools (`xcode-select --install`) + Rust stable (`rustup`). For cross-arch builds: `rustup target add aarch64-apple-darwin x86_64-apple-darwin`. |
-| **Linux** (Ubuntu 24.04 / Debian 13, Fedora, Arch) | `git`, `vp` | Rust stable (`rustup`), C/C++ toolchain, `libsecret` dev headers, `pkg-config`, ImageMagick, Electron runtime libs (`gtk3`, `nss`, `alsa`, `gbm`). See commands below. |
-| **Windows** (x64 / ARM64, Native & WSL2) | `git` (`-c core.longpaths=true`), `vp` | Rust stable (`x86_64-pc-windows-msvc` or `aarch64-pc-windows-msvc`), Python 3, Visual Studio Build Tools (**Desktop development with C++**, Windows SDK, MSVC, Spectre-mitigated libs). |
+| **macOS** (Apple Silicon & Intel) | `git`, `vp` | Xcode Command Line Tools (`xcode-select --install`) + Rust stable (`rustup`). |
+| **Linux** (Ubuntu 24.04 / Debian 13, Fedora, Arch) | `git`, `vp` | Rust stable (`rustup`) and C/C++ toolchain (`build-essential` / `gcc`). |
+| **Windows** (x64 / ARM64, Native & WSL2) | `git` (`-c core.longpaths=true`), `vp` | Rust stable (`x86_64-pc-windows-msvc` or `aarch64-pc-windows-msvc`) and Visual Studio C++ Build Tools. |
 
-Linux system dependencies for building AppImage desktop artifacts (from [`docs/operations/00_development.md`](./operations/00_development.md)):
-
-```bash
-# Ubuntu 24.04 / Debian 13 (on Ubuntu 22.04 / Debian 12 use libgtk-3-0 and libasound2)
-sudo apt-get install build-essential libsecret-1-dev pkg-config imagemagick libgtk-3-0t64 libnss3 libasound2t64 libgbm1
-
-# Fedora
-sudo dnf install gcc gcc-c++ make libsecret-devel pkgconf-pkg-config ImageMagick gtk3 nss alsa-lib mesa-libgbm
-
-# Arch Linux
-sudo pacman -S base-devel libsecret pkgconf imagemagick gtk3 nss alsa-lib mesa
-```
-
-> **Note on Rust (`cargo`):** `vp run dev` builds `native/resource-monitor` via Cargo on first start if Rust is installed; without Rust, development mode still starts cleanly without process-telemetry graphs. Rust is required for building desktop installers.
+> **Note on Rust (`cargo`):** `vp run dev` builds `native/resource-monitor` via Cargo on first start if Rust is installed; without Rust, the server and Convene workspace still start cleanly without process-telemetry graphs.
 
 ---
 
@@ -247,61 +231,34 @@ cd convene
 # 2. Install workspace dependencies using the pinned Node 26.14.0 / pnpm 12.26.0 toolchain
 vp i
 
-# 3. Start Convene in development mode (server + web UI)
+# 3. Start Convene in development mode (server + Convene workspace)
 vp run dev
 ```
 
-Open the **pairing URL** printed in the terminal output (a bare `http://localhost:<port>` origin will not authenticate a fresh browser session).
-
-To launch the **Electron Desktop app** directly from source instead:
-
-```bash
-vp run dev:desktop
-```
+Open the **pairing URL** printed in the terminal output to launch the Convene workspace in your browser (a bare `http://localhost:<port>` origin will not authenticate a fresh browser session).
 
 ---
 
 ## Installation From Source
 
-### Option A: Build and Run Locally (Server + Web or Desktop)
+### Option A: Build and Run Locally (Headless Server + Convene Workspace)
 
 ```bash
 # Install dependencies
 vp i
 
-# Build desktop and server bundles
-vp run build:desktop
+# Build the server and bundled Convene workspace (apps/server/dist/client)
+vp run --filter t3 build
 
 # Run the built headless server (pass --base-dir to isolate its state directory)
 node apps/server/dist/bin.mjs serve --base-dir /tmp/convene-server
-
-# Or start the built Electron desktop app
-vp run start:desktop
 ```
 
-### Option B: Build Unsigned Local Desktop Installers (`release/`)
+Open the printed pairing URL in a desktop or mobile browser. Pass `--host 0.0.0.0` (or use Tailscale / SSH port forwarding) when serving a remote browser on a managed host; see [Remote access](./user/remote-access.md).
 
-Unsigned local installers are written to `release/` (run `vp run dist:desktop:artifact --help` for `--arch`, `--signed`, and `--keep-stage`):
+### Option B: Windows Subsystem for Linux (WSL2)
 
-```bash
-# macOS DMG (host arch, or explicit arm64 / x64)
-vp run dist:desktop:dmg
-vp run dist:desktop:dmg:arm64
-vp run dist:desktop:dmg:x64
-
-# Linux AppImage (x64 default; ARM64 via dist:desktop:artifact)
-vp run dist:desktop:linux
-vp run dist:desktop:artifact --platform linux --target AppImage --arch arm64
-
-# Windows NSIS installer (x64 / arm64)
-vp run dist:desktop:win
-vp run dist:desktop:win:x64
-vp run dist:desktop:win:arm64
-```
-
-### Option C: Windows Subsystem for Linux (WSL2)
-
-On Windows, you can install provider CLIs inside a WSL2 Linux distribution and select that distro under **Settings -> Sharing & access**. Convene manages its server runtime inside the selected WSL distro automatically.
+On Windows, you can install provider CLIs and run the Convene server inside a WSL2 Linux distribution, then open the Convene workspace from your Windows browser.
 
 ### Current-Revision State Directory Flags (`0.1.16`)
 
@@ -321,18 +278,13 @@ All scripts below are verified directly against root [`package.json`](../package
 | Command | What it does |
 | --- | --- |
 | `vp i` | Install workspace dependencies with pinned `pnpm@12.26.0` & Node `26.14.0` |
-| `vp run dev` | Run Convene server + web UI in development mode |
-| `vp run dev:desktop` | Run Convene Electron desktop app in development mode |
+| `vp run dev` | Run Convene server + Convene workspace in development mode |
 | `vp run dev:server` | Run only the backend server in development mode |
-| `vp run dev:web` | Run only the web frontend dev server |
+| `vp run dev:web` | Run only the Convene workspace frontend dev server |
 | `vp run dev:share` | Expose dev web port over Tailscale and print a pairing URL |
+| `vp run --filter t3 build` | Build the backend server and bundled Convene workspace (`apps/server/dist/client`) |
 | `vp run build` | Build all applications under `apps/*` |
-| `vp run build:desktop` | Build the desktop shell and server packages |
 | `vp run start` | Start the built server package |
-| `vp run start:desktop` | Launch the built Electron desktop app |
-| `vp run dist:desktop:dmg` | Build unsigned macOS `.dmg` installer into `release/` |
-| `vp run dist:desktop:linux` | Build unsigned Linux x64 AppImage into `release/` |
-| `vp run dist:desktop:win` | Build unsigned Windows NSIS installer into `release/` |
 | `vp run check` | Run full static checks (format, lint, typecheck, Effect rules) |
 | `vp run check:changed` | Run CI's fast checks for files changed on the current branch |
 | `vp run test` | Run the workspace test suite |
@@ -424,22 +376,20 @@ Run this checklist after installing from source to confirm your environment is h
 | Expected cloud models are missing under **Pi** | Convene lists strictly what `pi` returns on the **target environment's host**; `~/.pi/agent/auth.json` is empty on that host | SSH into (or open a terminal on) the project's execution host, run `pi` -> `/login`, then click **Refresh** in **Settings -> Providers**. Remember that **Codex** and **Antigravity** are separate top-level harnesses with their own sign-ins. |
 | Pi skips project skills or extensions | Project directory is not yet trusted by Pi | Run `pi` inside that folder on the server host, run `/trust`, and start a new thread (or pass `--no-approve` in Pi launch arguments to keep project files disabled). |
 | `git clone` fails on Windows with path-length errors | Windows `MAX_PATH` limit on nested repository paths | Re-clone with `git clone -c core.longpaths=true https://github.com/agentivlabs/convene.git`. |
-| Process telemetry missing in `vp run dev` | Rust (`cargo`) not installed on host | Expected: dev runs without `native/resource-monitor`. Install Rust stable (`rustup`) if you want telemetry or desktop installer builds. |
+| Process telemetry missing in `vp run dev` | Rust (`cargo`) not installed on host | Expected: dev runs without `native/resource-monitor`. Install Rust stable (`rustup`) if you want process telemetry. |
 | Dev server collides with an existing local profile | Default state directory shared across runs | Pass `--home-dir /tmp/convene-dev --no-seed` (or set a port offset via [`docs/technical-reference.md`](./technical-reference.md#compatibility-environment-variables)); for the built CLI use `--base-dir`. |
 
 ---
 
 ## Updating
 
-Because signed auto-updating desktop releases are not published in this revision, update a source installation manually:
+Update a source installation manually:
 
 ```bash
 git pull --ff-only
 vp i
-vp run build:desktop
+vp run --filter t3 build
 ```
-
-If you built a local unsigned installer, re-run `vp run dist:desktop:dmg`, `vp run dist:desktop:linux`, or `vp run dist:desktop:win` and replace your local app bundle.
 
 Update provider CLIs independently on each execution host (for example, `pi update`, your system package manager, or **Update now** on supported provider cards in **Settings -> Providers**). See [`docs/user/updating.md`](./user/updating.md) for details.
 
@@ -449,14 +399,13 @@ Update provider CLIs independently on each execution host (for example, `pi upda
 
 ```
 apps/
-  desktop/          Electron desktop shell (productName: "Convene")
   server/           Backend server and CLI entrypoint (apps/server/dist/bin.mjs)
-  web/              Browser / desktop workspace UI
+  web/              Convene workspace browser UI (desktop and mobile browsers)
   mobile/           Mobile client workspace (not published to app stores)
 packages/           Shared contracts, client runtime, provider drivers, SSH & Tailscale modules
 native/
   resource-monitor/ Optional Rust host-telemetry helper
-scripts/            Dev runner, artifact builders, checks, and test helpers
+scripts/            Dev runner, checks, and test helpers
 examples/
   firewall-review/  Fictional 3-file sample folder for the First Successful Example
 docs/

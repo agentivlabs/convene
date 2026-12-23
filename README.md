@@ -29,7 +29,7 @@ It works with **Pi** *(recommended starting harness for utility teams)*, Claude 
 - **Bring Your Own Intelligence (BYOI).** Convene does not resell tokens or lock you to one AI vendor. It drives the approved local or cloud harnesses already installed on your execution host.
 - **Every agent in one place.** Switch between models and harnesses per thread, from local open models on your own hardware to approved cloud providers.
 - **Parallel workstreams with human review.** Run patch reviews, access checks, and draft audit narratives side by side with distinct scopes, cited sources, and explicit human approval gates. *(Parallel threads organize context; they do not provide OS-level filesystem isolation or safe simultaneous writes to the same file.)*
-- **Remote ready over native SSH.** Keep files, credentials, and local GPU/MLX models on a dedicated Linux or macOS server and drive them from Convene Desktop over native SSH or Tailscale ([remote access](./docs/user/remote-access.md)).
+- **Remote ready over web and SSH.** Keep files, credentials, and local GPU/MLX models on a dedicated Linux or macOS host and access the Convene workspace from any desktop or mobile browser over Tailscale, LAN, or SSH port forwarding ([remote access](./docs/user/remote-access.md)).
 - **Works on any folder, plus optional Convene Vault.** Open any ordinary local folder immediately, or pair Convene with a plain-Markdown [Convene Vault](https://agentivlabs.ai/vault.html) for reusable roles, lanes, and QA workflows. *(Markdown workflow rules guide teams; they do not replace OS access controls or human compliance authority.)*
 - **Git built in.** Isolate edits in worktrees, review exact diffs before anything is saved, and keep a clean audit trail.
 - **Open.** Source code is MIT licensed (see [License and attribution](#license-and-attribution)).
@@ -38,7 +38,7 @@ It works with **Pi** *(recommended starting harness for utility teams)*, Claude 
 
 ### Current availability (Beta · `0.1.16`)
 
-Convene is in active **Beta** (`0.1.16`) and is currently **build-from-source only**. Prebuilt signed macOS/Windows/Linux installers, Homebrew/Winget/Scoop/AUR/Nix packages, and iOS/Android store builds are **not published** yet.
+Convene is in active **Beta** (`0.1.16`) and is currently **build-from-source only**. It runs as a web-first server hosting the browser-based **Convene workspace** (with desktop and mobile browser support). Prebuilt installers, package-manager packages, and mobile store builds are **not published** yet.
 
 ### From source
 
@@ -51,7 +51,14 @@ vp i
 vp run dev
 ```
 
-Open the pairing URL printed in the terminal, or run `vp run dev:desktop` for the Electron desktop app. You can also build unsigned local installers into `release/` (`vp run dist:desktop:dmg`, `dist:desktop:linux`, or `dist:desktop:win`). See the [Install, Platform & Operator Guide](./docs/convene-install-and-operator-guide.md) for full macOS, Linux, Windows/WSL2 prerequisites, `--home-dir` / `--base-dir` flags, repository scripts, and troubleshooting.
+Open the pairing URL printed in the terminal to launch the Convene workspace in your browser. To build and run the standalone web server and bundled Convene workspace locally:
+
+```bash
+vp run --filter t3 build
+node apps/server/dist/bin.mjs serve --base-dir /tmp/convene-server
+```
+
+See the [Install, Platform & Operator Guide](./docs/convene-install-and-operator-guide.md) for full macOS, Linux, Windows/WSL2 prerequisites, `--home-dir` / `--base-dir` flags, repository scripts, and troubleshooting.
 
 ### Sign in to an agent
 

@@ -14,7 +14,6 @@ const workspaceFiles = [
   "pnpm-lock.yaml",
   "pnpm-workspace.yaml",
   "apps/server/package.json",
-  "apps/desktop/package.json",
   "apps/web/package.json",
   "apps/mobile/package.json",
   "apps/mobile/modules/t3-highlights/package.json",
@@ -266,7 +265,6 @@ try {
 
   for (const relativePath of [
     "apps/server/package.json",
-    "apps/desktop/package.json",
     "apps/web/package.json",
     "packages/contracts/package.json",
   ]) {

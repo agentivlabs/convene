@@ -3,14 +3,13 @@ import * as NodeChildProcess from "node:child_process";
 
 export const releasePackageFiles = [
   "apps/server/package.json",
-  "apps/desktop/package.json",
   "apps/web/package.json",
   "packages/contracts/package.json",
 ] as const;
 
 /**
  * A release is tagged on the commit it was built from, and the manifest bump lands on main
- * afterwards, so source at `vX.Y.Z` still carries the previous version. Server, web and desktop
+ * afterwards, so source at `vX.Y.Z` still carries the previous version. Server and web
  * builds must all resolve through here, or the client reports a different version than its server.
  */
 export function resolveTaggedSourceVersion(repoRoot: string, manifestVersion: string): string {
