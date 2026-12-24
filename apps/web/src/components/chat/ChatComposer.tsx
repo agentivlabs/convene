@@ -366,6 +366,12 @@ import {
   ComposerCommandMenuLayer,
   DeferredComposerCommandMenuLayer,
 } from "./ComposerCommandMenuLayer";
+import { ComposerReportsMenu } from "./ComposerReportsMenu";
+import {
+  buildVaultReportPrompt,
+  isReportsComposerCommand,
+  type VaultReportItem,
+} from "./vaultReportsCatalog";
 import { useRestingComposerControlsLayout } from "./useRestingComposerControlsLayout";
 import { useProviderWorkspaceSnapshotRefresh } from "./useProviderWorkspaceSnapshotRefresh";
 import {
@@ -1387,6 +1393,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
   const [isDragOverComposer, setIsDragOverComposer] = useState(false);
   const [isComposerPrimaryActionsCompact, setIsComposerPrimaryActionsCompact] = useState(false);
   const [isComposerModelPickerOpen, setIsComposerModelPickerOpen] = useState(false);
+  const [isComposerReportsPickerOpen, setIsComposerReportsPickerOpen] = useState(false);
   const isMobileViewport = useMediaQuery("max-sm");
   const isSoftwareKeyboardOpen = useSoftwareKeyboardOpen();
   const hasSoftwareKeyboard = useHasSoftwareKeyboard();
@@ -2628,6 +2635,17 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
         }
         return;
       }
+      if (item.command === "reports") {
+        const applied = applyPromptReplacement(trigger.rangeStart, trigger.rangeEnd, "", {
+          expectedText: snapshot.value.slice(trigger.rangeStart, trigger.rangeEnd),
+          focusEditorAfterReplace: false,
+        });
+        if (applied) {
+          setComposerHighlightedItemId(null);
+          setIsComposerReportsPickerOpen(true);
+        }
+        return;
+      }
       if (item.command === "clear" || item.command === "fork") {
         const clearCommand = () => {
           if (
@@ -2949,6 +2967,22 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
         });
       });
       return false;
+    }
+    if (
+      !activePendingProgress &&
+      !isEditingQueuedMessage &&
+      isReportsComposerCommand(promptRef.current)
+    ) {
+      event?.preventDefault();
+      const applied = applyPromptReplacement(0, promptRef.current.length, "", {
+        expectedText: promptRef.current,
+        focusEditorAfterReplace: false,
+      });
+      if (applied) {
+        setComposerHighlightedItemId(null);
+        setIsComposerReportsPickerOpen(true);
+      }
+      return true;
     }
     if (
       (activePendingProgress?.isLastQuestion && otherQuestionVoiceActive) ||
@@ -3304,6 +3338,28 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
   if (composerMenusClosed && isComposerModelPickerOpen) {
     setIsComposerModelPickerOpen(false);
   }
+  if ((composerMenusClosed || composerSuggestionsVisible) && isComposerReportsPickerOpen) {
+    setIsComposerReportsPickerOpen(false);
+  }
+  const handleSelectVaultReport = (report: VaultReportItem) => {
+    setIsComposerReportsPickerOpen(false);
+    const nextPrompt = buildVaultReportPrompt(report);
+    const currentText = promptRef.current;
+    const trimmedCurrent = currentText.trim();
+    const replacement =
+      trimmedCurrent.length > 0 ? `${nextPrompt}\n\n${currentText.trimStart()}` : nextPrompt;
+    const applied = applyPromptReplacement(0, currentText.length, replacement, {
+      expectedText: currentText,
+      focusEditorAfterReplace: true,
+    });
+    if (!applied) {
+      focusComposer();
+    }
+  };
+  const handleCloseVaultReportsPicker = () => {
+    setIsComposerReportsPickerOpen(false);
+    focusComposer();
+  };
   const collapsedComposerImagePreviews =
     standaloneComposerImages.length > 0 ? (
       <ComposerRestingImagePreviews
@@ -3419,7 +3475,13 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     codexFeedbackOffered &&
     holdsNoAttachedContext &&
     parseCodexFeedbackCommand(composerSendState.trimmedPrompt) !== null;
-  const draftRunsLocally = commandRunsLocally || feedbackRunsLocally;
+  const reportsRunsLocally =
+    !activePendingProgress &&
+    !isEditingQueuedMessage &&
+    holdsNoAttachedContext &&
+    replyTo === null &&
+    isReportsComposerCommand(composerSendState.trimmedPrompt);
+  const draftRunsLocally = commandRunsLocally || feedbackRunsLocally || reportsRunsLocally;
   const replyBannerItems: readonly ComposerBannerStackItem[] = replyTo
     ? [
         {
@@ -5057,7 +5119,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                 isComposerCollapsedMobile && "hidden",
               )}
             >
-              {isStashMenuOpen && !composerMenuOpen && (
+              {isStashMenuOpen && !composerMenuOpen && !isComposerReportsPickerOpen && (
                 <ComposerCommandMenuLayer anchor={composerMenuAnchor} canOverflowTop>
                   <ComposerStashMenu
                     composerFormRef={composerFormRef}
@@ -5072,6 +5134,16 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                     onRestore={restoreStashEntryStable}
                     onDelete={deleteStashEntryStable}
                     onClose={closeStashMenu}
+                  />
+                </ComposerCommandMenuLayer>
+              )}
+
+              {isComposerReportsPickerOpen && !composerMenuOpen && !composerMenusClosed && (
+                <ComposerCommandMenuLayer anchor={composerMenuAnchor}>
+                  <ComposerReportsMenu
+                    composerFormRef={composerFormRef}
+                    onSelect={handleSelectVaultReport}
+                    onClose={handleCloseVaultReportsPicker}
                   />
                 </ComposerCommandMenuLayer>
               )}
