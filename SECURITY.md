@@ -4,11 +4,11 @@ Convene is maintained by Agentiv Labs as an unofficial fork of the MIT-licensed 
 
 ## Reporting a Vulnerability in Convene
 
-Please report security vulnerabilities in Convene privately by email to **[sean@agentivlabs.ai](mailto:sean@agentivlabs.ai)**.
+Please report security vulnerabilities in Convene privately by email to **[security@agentivlabs.ai](mailto:security@agentivlabs.ai)**.
 
 Include:
 
-- A clear description of the issue and the affected component (desktop shell, server, web UI, SSH environment manager, or build script).
+- A clear description of the issue and the affected component (server, browser workspace, SSH environment manager, or build script).
 - Steps to reproduce or a minimal proof of concept.
 - The Convene version or commit hash and platform details.
 

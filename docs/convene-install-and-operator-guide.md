@@ -36,7 +36,8 @@ This companion guide reflects **Convene Beta (`0.1.16`)** as built from this sou
 | Local open models (Ollama / LM Studio / MLX / vLLM) | ✅ Working | Native in `Pi`, `OpenCode`, `Codex --oss`; local endpoint in `Claude Code` and `fx` |
 | Package-manager packages & mobile store builds | ⬜ Not published | No Homebrew, Winget, Scoop, AUR, Nix, App Store, or Google Play packages are published for Convene |
 | Live ITSM / CMMS / SIEM / HR connectors | ⬜ Not included | Evidence review works against scoped exports and local files |
-| Enterprise SSO, RBAC, org policies, centralized audit | ⬜ Deferred | Planned commercial **Convene Enterprise** scope; not built in this revision |
+| Built-in `/reports` NERC CIP catalog browser | ✅ Working | 54 editable requests (`General report views (13)` + `CIP-002`–`CIP-015` standard reports & focused views); inserts editable drafts without auto-sending or running scripts; preserves `/clear` |
+| Multi-user SSO, RBAC, centralized org audit | ⬜ Not included | Not built into this revision; deploy behind utility-managed network/proxy controls |
 
 ---
 
@@ -183,7 +184,7 @@ When teams want repeatable operating structure across sessions, the **optional C
 - Private industry-specific Vault configurations (such as Agentiv Labs' electric-utility NERC CIP Vault) and synthetic utility sample corpora are maintained separately from this public application repository.
 - **Workflow instructions vs. technical enforcement:** A Markdown Vault uses plain-text workflow instructions and optional deterministic check scripts to guide roles, lane boundaries, and QA checks. It does **not** provide OS/filesystem access controls, automated compliance determinations, or automated regulatory filing. Utilities using Convene prepare operational records and draft RSAW inputs internally; named human reviewers retain all compliance and release authority, and Convene is not a routine auditor portal.
 
-See [https://agentivlabs.ai/vault.html](https://agentivlabs.ai/vault.html) and [https://agentivlabs.ai/editions.html](https://agentivlabs.ai/editions.html) for conceptual overviews.
+See [https://agentivlabs.ai/vault.html#reporting](https://agentivlabs.ai/vault.html#reporting), [https://agentivlabs.ai/technical-guide.html](https://agentivlabs.ai/technical-guide.html), and [https://agentivlabs.ai/security.html](https://agentivlabs.ai/security.html) for conceptual overviews.
 
 ---
 
@@ -436,12 +437,12 @@ TRADEMARK.md        Upstream trademark and fork policy retained for reference
 
 ### Security Disclosures and Contributions
 
-- **Security reports for Convene:** Report vulnerabilities in Convene privately to **[sean@agentivlabs.ai](mailto:sean@agentivlabs.ai)**.
+- **Security reports for Convene:** Report vulnerabilities in Convene privately to **[security@agentivlabs.ai](mailto:security@agentivlabs.ai)**.
 - **Contributions and bug reports:** Convene is maintained by Agentiv Labs. Run `vp run check:changed` and keep changes focused and reproducible.
 
 ### About Agentiv Labs
 
-Convene is free, open-source software maintained by **Agentiv Labs** ([agentivlabs.ai](https://agentivlabs.ai) · [Editions](https://agentivlabs.ai/editions.html)). Organizations can run Convene independently without a service contract. For discovery-led implementation, customization, or hands-on onsite team training, contact [sean@agentivlabs.ai](mailto:sean@agentivlabs.ai).
+Convene is free, MIT-licensed browser workspace software maintained by **Agentiv Labs** ([agentivlabs.ai](https://agentivlabs.ai) · [Convene Vault](https://agentivlabs.ai/vault.html#reporting) · [Technical Guide](https://agentivlabs.ai/technical-guide.html) · [Security](https://agentivlabs.ai/security.html)). Organizations can self-host Convene independently with no license fee and no service agreement required. For a guided demonstration or optional Vault walkthrough, contact [demos@agentivlabs.ai](mailto:demos@agentivlabs.ai); for general inquiries or optional implementation services, contact [hello@agentivlabs.ai](mailto:hello@agentivlabs.ai).
 
 ---
 
