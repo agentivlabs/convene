@@ -142,14 +142,14 @@ export const ComposerReportsMenu = memo(function ComposerReportsMenu(props: {
       data-composer-reports-drawer="true"
       className="flex min-h-0 w-full flex-col overflow-hidden pb-(--chat-composer-attachment-overlap)"
     >
-      <div className="flex min-w-0 items-center justify-between gap-2 border-b border-border/60 px-3.5 py-2.5">
+      <div className="flex min-w-0 shrink-0 items-center justify-between gap-2 border-b border-border/60 px-3 py-1 sm:px-3.5 sm:py-2.5 [@media(max-height:700px)]:py-1">
         <div className="flex min-w-0 items-center gap-2">
           <FileTextIcon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
-          <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
-            <h2 id={headingId} className="truncate font-medium text-foreground text-sm">
+          <div className="flex min-w-0 items-baseline gap-2">
+            <h2 id={headingId} className="shrink-0 font-medium text-foreground text-sm">
               {gt`Reports`}
             </h2>
-            <span className="truncate text-muted-foreground text-xs">
+            <span className="min-w-0 truncate text-muted-foreground text-xs [@media(max-height:520px)]:hidden">
               {isFiltered
                 ? gt`${{ count: filteredReports.length }} of ${{ total: VAULT_REPORTS.length }} Vault report choices`
                 : gt`${{ total: VAULT_REPORTS.length }} Vault report choices`}
@@ -167,7 +167,7 @@ export const ComposerReportsMenu = memo(function ComposerReportsMenu(props: {
         </Button>
       </div>
 
-      <div className="flex min-w-0 flex-col gap-2 border-b border-border/60 px-3.5 py-2.5">
+      <div className="flex min-w-0 shrink-0 flex-col gap-1 border-b border-border/60 px-3 py-1 sm:gap-2 sm:px-3.5 sm:py-2.5 [@media(max-height:700px)]:gap-1 [@media(max-height:700px)]:py-1">
         <div className="relative min-w-0">
           <label htmlFor={searchInputId} className="sr-only">
             {gt`Filter reports by name, requirement, or topic`}
@@ -212,14 +212,14 @@ export const ComposerReportsMenu = memo(function ComposerReportsMenu(props: {
         <div
           role="group"
           aria-label={gt`Filter reports by requirement group`}
-          className="flex min-w-0 items-center gap-1 overflow-x-auto pb-0.5 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          className="flex min-w-0 items-center gap-1 overflow-x-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
           <button
             type="button"
             data-reports-group-pill="all"
             aria-pressed={selectedGroup === "all"}
             className={cn(
-              "inline-flex h-6 shrink-0 cursor-pointer items-center gap-1 rounded-full border px-2.5 font-medium text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+              "inline-flex h-5.5 shrink-0 cursor-pointer items-center gap-1 rounded-full border px-2 font-medium text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:h-6 sm:px-2.5 [@media(max-height:520px)]:h-5",
               selectedGroup === "all"
                 ? "border-primary bg-primary text-primary-foreground"
                 : "border-border/70 bg-secondary/60 text-secondary-foreground hover:bg-accent hover:text-accent-foreground",
@@ -239,7 +239,7 @@ export const ComposerReportsMenu = memo(function ComposerReportsMenu(props: {
                 data-reports-group-pill={group.id}
                 aria-pressed={isSelected}
                 className={cn(
-                  "inline-flex h-6 shrink-0 cursor-pointer items-center gap-1 rounded-full border px-2.5 font-medium text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+                  "inline-flex h-5.5 shrink-0 cursor-pointer items-center gap-1 rounded-full border px-2 font-medium text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:h-6 sm:px-2.5 [@media(max-height:520px)]:h-5",
                   isSelected
                     ? "border-primary bg-primary text-primary-foreground"
                     : "border-border/70 bg-secondary/60 text-secondary-foreground hover:bg-accent hover:text-accent-foreground",
@@ -258,14 +258,14 @@ export const ComposerReportsMenu = memo(function ComposerReportsMenu(props: {
         <ScrollArea
           scrollFade
           focusRing={false}
-          className="min-h-0 max-h-72 flex-1"
+          className="flex h-auto min-h-0 max-h-72 flex-1 flex-col [&_[data-slot=scroll-area-viewport]]:h-auto [&_[data-slot=scroll-area-viewport]]:min-h-0 [&_[data-slot=scroll-area-viewport]]:flex-1"
           data-reports-scroll-area="true"
         >
           <div
             id={listId}
             role="listbox"
             aria-label={gt`Vault report choices`}
-            className="flex min-w-0 flex-col gap-2 px-2 py-2"
+            className="flex min-w-0 flex-col gap-1.5 px-2 py-1.5 sm:gap-2 sm:py-2 [@media(max-height:700px)]:gap-1.5 [@media(max-height:700px)]:py-1.5"
           >
             {groupedReports.map(({ group, reports }) => (
               <section
@@ -274,7 +274,7 @@ export const ComposerReportsMenu = memo(function ComposerReportsMenu(props: {
                 data-reports-group={group.id}
                 className="flex min-w-0 flex-col gap-0.5"
               >
-                <div className="flex min-w-0 items-center justify-between gap-2 px-2 pt-1 pb-0.5">
+                <div className="flex min-w-0 items-center justify-between gap-2 px-2 pt-0.5 pb-0.5 sm:pt-1">
                   <span className="truncate font-medium text-muted-foreground text-xs">
                     {group.title}
                   </span>
@@ -293,7 +293,7 @@ export const ComposerReportsMenu = memo(function ComposerReportsMenu(props: {
                       aria-selected={isActive}
                       data-report-id={report.id}
                       className={cn(
-                        "flex w-full min-w-0 cursor-pointer flex-col gap-0.5 rounded-lg px-2.5 py-1.5 text-start transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+                        "flex w-full min-w-0 cursor-pointer flex-col gap-0.5 rounded-lg px-2.5 py-1.5 text-start transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring [@media(max-height:700px)]:py-1",
                         isActive
                           ? "bg-accent text-accent-foreground"
                           : "text-foreground hover:bg-accent/60",
@@ -341,7 +341,7 @@ export const ComposerReportsMenu = memo(function ComposerReportsMenu(props: {
         </div>
       )}
 
-      <div className="border-t border-border/60 px-3.5 py-2">
+      <div className="hidden shrink-0 border-t border-border/60 px-3.5 py-2 sm:block [@media(max-height:700px)]:hidden">
         <p className="text-muted-foreground text-xs">
           {gt`Select a report to insert an editable plain-language request, or press Esc to ask in your own words.`}
         </p>
