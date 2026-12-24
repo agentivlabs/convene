@@ -23,6 +23,7 @@ import {
   VAULT_REPORT_COUNT_BY_GROUP,
   VAULT_REPORT_GROUPS,
   filterVaultReports,
+  formatVaultReportAvailabilityLabel,
   type VaultReportGroupFilter,
   type VaultReportItem,
 } from "./vaultReportsCatalog";
@@ -49,10 +50,19 @@ export const ComposerReportsMenu = memo(function ComposerReportsMenu(props: {
   const activeReport =
     filteredReports.find((report) => report.id === highlightedId) ?? filteredReports[0] ?? null;
 
-  const groupedReports = VAULT_REPORT_GROUPS.map((group) => ({
-    group,
-    reports: filteredReports.filter((report) => report.groupId === group.id),
-  })).filter((section) => section.reports.length > 0);
+  const groupedReports = VAULT_REPORT_GROUPS.map((group) => {
+    const reports = filteredReports.filter((report) => report.groupId === group.id);
+    const standardReports = reports.filter((report) => report.kind === "standard-report");
+    const focusedViews = reports.filter((report) => report.kind === "focused-view");
+    const generalViews = reports.filter((report) => report.kind === "general-view");
+    return {
+      group,
+      reports,
+      standardReports,
+      focusedViews,
+      generalViews,
+    };
+  }).filter((section) => section.reports.length > 0);
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- scrolls the keyboard-highlighted report option into view inside the scroll viewport
   useLayoutEffect(() => {
@@ -134,6 +144,50 @@ export const ComposerReportsMenu = memo(function ComposerReportsMenu(props: {
   const isFiltered = query.trim().length > 0 || selectedGroup !== "all";
   const activeOptionId = activeReport ? `${listId}-${activeReport.id}` : undefined;
 
+  const renderReportRow = (report: VaultReportItem) => {
+    const isActive = activeReport?.id === report.id;
+    const availabilityLabel = formatVaultReportAvailabilityLabel(report.availability);
+    return (
+      <button
+        key={report.id}
+        id={`${listId}-${report.id}`}
+        type="button"
+        role="option"
+        aria-selected={isActive}
+        data-report-id={report.id}
+        data-report-kind={report.kind}
+        data-report-availability={report.availability}
+        className={cn(
+          "flex w-full min-w-0 cursor-pointer flex-col gap-0.5 rounded-lg px-2.5 py-1.5 text-start transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring [@media(max-height:700px)]:py-1",
+          isActive ? "bg-accent text-accent-foreground" : "text-foreground hover:bg-accent/60",
+        )}
+        onMouseMove={() => {
+          if (highlightedId !== report.id) {
+            setHighlightedId(report.id);
+          }
+        }}
+        onFocus={() => setHighlightedId(report.id)}
+        onMouseDown={(event) => event.preventDefault()}
+        onClick={() => onSelect(report)}
+      >
+        <span className="flex min-w-0 items-center gap-1.5">
+          <span className="min-w-0 flex-1 truncate font-medium text-xs">{report.title}</span>
+          <Badge size="sm" variant="secondary" className="shrink-0">
+            {report.requirementCode}
+          </Badge>
+          <Badge
+            size="sm"
+            variant={report.availability === "generated" ? "info" : "outline"}
+            className="shrink-0"
+          >
+            {availabilityLabel}
+          </Badge>
+        </span>
+        <span className="min-w-0 truncate text-muted-foreground text-xs">{report.description}</span>
+      </button>
+    );
+  };
+
   return (
     <ComposerBanner.Surface
       ref={drawerRef}
@@ -170,7 +224,7 @@ export const ComposerReportsMenu = memo(function ComposerReportsMenu(props: {
       <div className="flex min-w-0 shrink-0 flex-col gap-1 border-b border-border/60 px-3 py-1 sm:gap-2 sm:px-3.5 sm:py-2.5 [@media(max-height:700px)]:gap-1 [@media(max-height:700px)]:py-1">
         <div className="relative min-w-0">
           <label htmlFor={searchInputId} className="sr-only">
-            {gt`Filter reports by name, requirement, or topic`}
+            {gt`Filter reports by name, standard, requirement, or topic`}
           </label>
           <SearchIcon
             aria-hidden="true"
@@ -189,7 +243,7 @@ export const ComposerReportsMenu = memo(function ComposerReportsMenu(props: {
             aria-autocomplete="list"
             value={query}
             onChange={(event) => setQuery(event.currentTarget.value)}
-            placeholder={gt`Filter reports by name, requirement, or topic...`}
+            placeholder={gt`Filter by standard (CIP-002–015), report name, or topic...`}
             className="w-full [&_[data-slot=input]]:ps-8 [&_[data-slot=input]]:pe-7"
           />
           {query.length > 0 ? (
@@ -211,7 +265,7 @@ export const ComposerReportsMenu = memo(function ComposerReportsMenu(props: {
 
         <div
           role="group"
-          aria-label={gt`Filter reports by requirement group`}
+          aria-label={gt`Filter reports by standard or view group`}
           className="flex min-w-0 items-center gap-1 overflow-x-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
           <button
@@ -267,60 +321,63 @@ export const ComposerReportsMenu = memo(function ComposerReportsMenu(props: {
             aria-label={gt`Vault report choices`}
             className="flex min-w-0 flex-col gap-1.5 px-2 py-1.5 sm:gap-2 sm:py-2 [@media(max-height:700px)]:gap-1.5 [@media(max-height:700px)]:py-1.5"
           >
-            {groupedReports.map(({ group, reports }) => (
-              <section
-                key={group.id}
-                aria-label={group.title}
-                data-reports-group={group.id}
-                className="flex min-w-0 flex-col gap-0.5"
-              >
-                <div className="flex min-w-0 items-center justify-between gap-2 px-2 pt-0.5 pb-0.5 sm:pt-1">
-                  <span className="truncate font-medium text-muted-foreground text-xs">
-                    {group.title}
-                  </span>
-                  <span className="shrink-0 text-muted-foreground text-xs tabular-nums">
-                    {group.requirementCode} · {reports.length}
-                  </span>
-                </div>
-                {reports.map((report) => {
-                  const isActive = activeReport?.id === report.id;
-                  return (
-                    <button
-                      key={report.id}
-                      id={`${listId}-${report.id}`}
-                      type="button"
-                      role="option"
-                      aria-selected={isActive}
-                      data-report-id={report.id}
-                      className={cn(
-                        "flex w-full min-w-0 cursor-pointer flex-col gap-0.5 rounded-lg px-2.5 py-1.5 text-start transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring [@media(max-height:700px)]:py-1",
-                        isActive
-                          ? "bg-accent text-accent-foreground"
-                          : "text-foreground hover:bg-accent/60",
-                      )}
-                      onMouseMove={() => {
-                        if (highlightedId !== report.id) {
-                          setHighlightedId(report.id);
-                        }
-                      }}
-                      onFocus={() => setHighlightedId(report.id)}
-                      onMouseDown={(event) => event.preventDefault()}
-                      onClick={() => onSelect(report)}
-                    >
-                      <span className="flex min-w-0 items-center gap-2">
-                        <span className="min-w-0 truncate font-medium text-xs">{report.title}</span>
-                        <Badge size="sm" variant="secondary" className="shrink-0">
-                          {report.requirementCode}
-                        </Badge>
+            {groupedReports.map(
+              ({ group, reports, standardReports, focusedViews, generalViews }) => {
+                const groupHeading =
+                  group.id === "general" ? group.title : `${group.standardCode} · ${group.title}`;
+                const hasFocusedSeparation = Boolean(group.focusedSectionLabel);
+                return (
+                  <section
+                    key={group.id}
+                    aria-label={groupHeading}
+                    data-reports-group={group.id}
+                    className="flex min-w-0 flex-col gap-0.5"
+                  >
+                    <div className="flex min-w-0 items-center justify-between gap-2 px-2 pt-0.5 pb-0.5 sm:pt-1">
+                      <span className="truncate font-medium text-muted-foreground text-xs">
+                        {groupHeading}
                       </span>
-                      <span className="min-w-0 truncate text-muted-foreground text-xs">
-                        {report.description}
+                      <span className="shrink-0 text-muted-foreground text-xs tabular-nums">
+                        {group.standardVersion
+                          ? `${group.standardVersion} · ${reports.length}`
+                          : reports.length}
                       </span>
-                    </button>
-                  );
-                })}
-              </section>
-            ))}
+                    </div>
+
+                    {generalViews.map(renderReportRow)}
+
+                    {hasFocusedSeparation ? (
+                      <>
+                        {standardReports.length > 0 ? (
+                          <div
+                            data-reports-subgroup={`${group.id}:standard`}
+                            className="flex min-w-0 flex-col gap-0.5"
+                          >
+                            <div className="px-2.5 pt-0.5 text-muted-foreground text-xs">
+                              {gt`Standard report`}
+                            </div>
+                            {standardReports.map(renderReportRow)}
+                          </div>
+                        ) : null}
+                        {focusedViews.length > 0 ? (
+                          <div
+                            data-reports-subgroup={`${group.id}:focused`}
+                            className="flex min-w-0 flex-col gap-0.5"
+                          >
+                            <div className="px-2.5 pt-1 text-muted-foreground text-xs">
+                              {group.focusedSectionLabel}
+                            </div>
+                            {focusedViews.map(renderReportRow)}
+                          </div>
+                        ) : null}
+                      </>
+                    ) : (
+                      standardReports.map(renderReportRow)
+                    )}
+                  </section>
+                );
+              },
+            )}
           </div>
         </ScrollArea>
       ) : (

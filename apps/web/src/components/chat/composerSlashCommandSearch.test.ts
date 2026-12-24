@@ -24,7 +24,7 @@ const BUILT_IN_ITEMS: SlashItem[] = [
     type: "slash-command",
     command: "reports",
     label: "/reports",
-    description: "Browse the 37 NERC CIP Vault report choices",
+    description: "Browse the 54 NERC CIP Vault report choices",
   },
   {
     id: "slash:side",
