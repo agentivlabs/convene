@@ -28,16 +28,16 @@
 
 This companion guide reflects **Convene Beta (`0.1.16`)** as built from this source revision. Convene runs as a web-first server serving the browser-based **Convene workspace** (with desktop and mobile browser support); prebuilt installers are not published:
 
-| Capability | Status (Beta `0.1.16` source) | Notes |
-| --- | --- | --- |
-| Convene workspace (browser UI) & server (from source) | ✅ Working | Built on Node `26.14.0` and `pnpm@12.26.0` via `vp` (`vp run dev` or `vp run --filter t3 build`) |
-| Headless server & remote browser access | ✅ Working | `node apps/server/dist/bin.mjs serve`, accessible from desktop and mobile browsers over loopback, LAN, Tailscale, or SSH port forwarding |
-| 9 built-in harnesses + ACP Registry | ✅ Working | Harness CLIs are installed and authenticated separately on the execution host |
-| Local open models (Ollama / LM Studio / MLX / vLLM) | ✅ Working | Native in `Pi`, `OpenCode`, `Codex --oss`; local endpoint in `Claude Code` and `fx` |
-| Package-manager packages & mobile store builds | ⬜ Not published | No Homebrew, Winget, Scoop, AUR, Nix, App Store, or Google Play packages are published for Convene |
-| Live ITSM / CMMS / SIEM / HR connectors | ⬜ Not included | Evidence review works against scoped exports and local files |
-| Built-in `/reports` NERC CIP catalog browser | ✅ Working | 54 editable requests (`General report views (13)` + `CIP-002`–`CIP-015` standard reports & focused views); inserts editable drafts without auto-sending or running scripts; preserves `/clear` |
-| Multi-user SSO, RBAC, centralized org audit | ⬜ Not included | Not built into this revision; deploy behind utility-managed network/proxy controls |
+| Capability                                            | Status (Beta `0.1.16` source) | Notes                                                                                                                                                                                          |
+| ----------------------------------------------------- | ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Convene workspace (browser UI) & server (from source) | ✅ Working                    | Built on Node `26.14.0` and `pnpm@12.26.0` via `vp` (`vp run dev` or `vp run --filter t3 build`)                                                                                               |
+| Headless server & remote browser access               | ✅ Working                    | `node apps/server/dist/bin.mjs serve`, accessible from desktop and mobile browsers over loopback, LAN, Tailscale, or SSH port forwarding                                                       |
+| 9 built-in harnesses + ACP Registry                   | ✅ Working                    | Harness CLIs are installed and authenticated separately on the execution host                                                                                                                  |
+| Local open models (Ollama / LM Studio / MLX / vLLM)   | ✅ Working                    | Native in `Pi`, `OpenCode`, `Codex --oss`; local endpoint in `Claude Code` and `fx`                                                                                                            |
+| Package-manager packages & mobile store builds        | ⬜ Not published              | No Homebrew, Winget, Scoop, AUR, Nix, App Store, or Google Play packages are published for Convene                                                                                             |
+| Live ITSM / CMMS / SIEM / HR connectors               | ⬜ Not included               | Evidence review works against scoped exports and local files                                                                                                                                   |
+| Built-in `/reports` NERC CIP catalog browser          | ✅ Working                    | 54 editable requests (`General report views (13)` + `CIP-002`–`CIP-015` standard reports & focused views); inserts editable drafts without auto-sending or running scripts; preserves `/clear` |
+| Multi-user SSO, RBAC, centralized org audit           | ⬜ Not included               | Not built into this revision; deploy behind utility-managed network/proxy controls                                                                                                             |
 
 ---
 
@@ -164,7 +164,7 @@ This works identically on macOS, Windows, and Linux with no shell commands neede
    > Using only the files in this folder, tell me which firewall has an evidenced firmware update, which has an open evidence gap, who the hands-on contact is, and cite the exact filenames and ticket IDs (including any device verification file on disk). Do not modify any files.
 
 3. **Expected result:** The assistant cites `assets.csv`, `change-tickets.csv`, and `fw-001-patch-verification-2026-12-09.txt`; confirms `FW-001` (`CHG-1001`, `2026-12-09`, firmware `7.4.3-hf2`) is backed by `fw-001-patch-verification-2026-12-09.txt` on disk; flags `FW-002` (`CHG-1002`) as an open evidence gap because no verification file exists; distinguishes hands-on contact `J. Patel` (`+1 (503) 555-0110`) from accountable owner `E. Alvarez`; and leaves the folder unmodified.
-4. Ask a follow-up in the same thread (*"Draft a short follow-up request to J. Patel asking for the missing verification record on CHG-1002; do not send anything"*) to verify multi-turn context continuity before closing out.
+4. Ask a follow-up in the same thread (_"Draft a short follow-up request to J. Patel asking for the missing verification record on CHG-1002; do not send anything"_) to verify multi-turn context continuity before closing out.
 
 ---
 
@@ -210,11 +210,11 @@ irm https://vite.plus/ps1 | iex
 
 ### Platform-Specific Prerequisites (Dev, Web Server & Optional Native Telemetry)
 
-| Platform | Dev & Web Server | Optional Native Process Telemetry (`native/resource-monitor`) |
-| --- | --- | --- |
-| **macOS** (Apple Silicon & Intel) | `git`, `vp` | Xcode Command Line Tools (`xcode-select --install`) + Rust stable (`rustup`). |
-| **Linux** (Ubuntu 24.04 / Debian 13, Fedora, Arch) | `git`, `vp` | Rust stable (`rustup`) and C/C++ toolchain (`build-essential` / `gcc`). |
-| **Windows** (x64 / ARM64, Native & WSL2) | `git` (`-c core.longpaths=true`), `vp` | Rust stable (`x86_64-pc-windows-msvc` or `aarch64-pc-windows-msvc`) and Visual Studio C++ Build Tools. |
+| Platform                                           | Dev & Web Server                       | Optional Native Process Telemetry (`native/resource-monitor`)                                          |
+| -------------------------------------------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| **macOS** (Apple Silicon & Intel)                  | `git`, `vp`                            | Xcode Command Line Tools (`xcode-select --install`) + Rust stable (`rustup`).                          |
+| **Linux** (Ubuntu 24.04 / Debian 13, Fedora, Arch) | `git`, `vp`                            | Rust stable (`rustup`) and C/C++ toolchain (`build-essential` / `gcc`).                                |
+| **Windows** (x64 / ARM64, Native & WSL2)           | `git` (`-c core.longpaths=true`), `vp` | Rust stable (`x86_64-pc-windows-msvc` or `aarch64-pc-windows-msvc`) and Visual Studio C++ Build Tools. |
 
 > **Note on Rust (`cargo`):** `vp run dev` builds `native/resource-monitor` via Cargo on first start if Rust is installed; without Rust, the server and Convene workspace still start cleanly without process-telemetry graphs.
 
@@ -276,21 +276,21 @@ Keep these exact flags in mind when running from this revision (see [`docs/techn
 
 All scripts below are verified directly against root [`package.json`](../package.json):
 
-| Command | What it does |
-| --- | --- |
-| `vp i` | Install workspace dependencies with pinned `pnpm@12.26.0` & Node `26.14.0` |
-| `vp run dev` | Run Convene server + Convene workspace in development mode |
-| `vp run dev:server` | Run only the backend server in development mode |
-| `vp run dev:web` | Run only the Convene workspace frontend dev server |
-| `vp run dev:share` | Expose dev web port over Tailscale and print a pairing URL |
+| Command                    | What it does                                                                       |
+| -------------------------- | ---------------------------------------------------------------------------------- |
+| `vp i`                     | Install workspace dependencies with pinned `pnpm@12.26.0` & Node `26.14.0`         |
+| `vp run dev`               | Run Convene server + Convene workspace in development mode                         |
+| `vp run dev:server`        | Run only the backend server in development mode                                    |
+| `vp run dev:web`           | Run only the Convene workspace frontend dev server                                 |
+| `vp run dev:share`         | Expose dev web port over Tailscale and print a pairing URL                         |
 | `vp run --filter t3 build` | Build the backend server and bundled Convene workspace (`apps/server/dist/client`) |
-| `vp run build` | Build all applications under `apps/*` |
-| `vp run start` | Start the built server package |
-| `vp run check` | Run full static checks (format, lint, typecheck, Effect rules) |
-| `vp run check:changed` | Run CI's fast checks for files changed on the current branch |
-| `vp run test` | Run the workspace test suite |
-| `vp run fmt:check` | Verify formatting without modifying files |
-| `vp run icons:check` | Verify brand icons are in sync |
+| `vp run build`             | Build all applications under `apps/*`                                              |
+| `vp run start`             | Start the built server package                                                     |
+| `vp run check`             | Run full static checks (format, lint, typecheck, Effect rules)                     |
+| `vp run check:changed`     | Run CI's fast checks for files changed on the current branch                       |
+| `vp run test`              | Run the workspace test suite                                                       |
+| `vp run fmt:check`         | Verify formatting without modifying files                                          |
+| `vp run icons:check`       | Verify brand icons are in sync                                                     |
 
 ---
 
@@ -308,7 +308,7 @@ Provider CLIs are installed and authenticated on the **execution environment's h
    npm install -g --ignore-scripts @earendil-works/pi-coding-agent
    ```
 
-   *(Or use Pi's official installer from [pi.dev](https://pi.dev).)*
+   _(Or use Pi's official installer from [pi.dev](https://pi.dev).)_
 
 2. **Authenticate at least one model provider on that host:**
    - **Cloud models:** Run `pi` in a terminal on the server host and execute `/login`, or configure API keys in the Pi instance's environment variables in Convene Settings.
@@ -322,18 +322,18 @@ Provider CLIs are installed and authenticated on the **execution environment's h
 
 Built-in options include the nine harnesses below, and you can add other compatible agents through [ACP](./user/providers-acp.md) (**Settings -> Providers -> Add provider -> Show more**; compatibility varies by agent):
 
-| Harness | Local Open Models | Setup & Sign-In on Execution Host | Detailed Guide |
-| --- | --- | --- | --- |
-| **Pi** *(recommended)* | Native (`models.json`: Ollama, LM Studio, MLX, vLLM, llama.cpp) | Install Pi (`0.84.3+`, Node `22.19+`), run `pi` -> `/login` or configure local `models.json` | [providers-pi.md](./user/providers-pi.md) |
-| **OpenCode** | Native (auto-discovers Ollama/LM Studio/vLLM + `opencode.jsonc`) | Install [OpenCode](https://opencode.ai), run `opencode auth login` | [providers-opencode.md](./user/providers-opencode.md) |
-| **Codex** | Native (`--oss` / `wire_api = "responses"`; requires `/v1/responses`) | Install Codex CLI, run `codex login` (or configure `CODEX_HOME`/`config.toml` for `--oss`) | [providers-codex.md](./user/providers-codex.md) |
-| **Claude Code** | Via local Anthropic `/v1/messages` endpoint (Ollama/LM Studio/LiteLLM) | Install Claude Code, run `claude auth login` (or set isolated `ANTHROPIC_BASE_URL` env vars) | [providers-claude.md](./user/providers-claude.md) |
-| **fx** | Via custom OpenAI-compatible endpoint | Install [fx](https://fx.sh), run `fx login` | [providers-fx.md](./user/providers-fx.md) |
-| **Antigravity** | Cloud-only in Convene's built-in provider | Sign in with Google via Welcome page or **Settings -> Providers** | [providers-antigravity.md](./user/providers-antigravity.md) |
-| **Grok Build** | Cloud-only | Enable in Settings and sign in, or set `CURSOR_API_KEY` | [providers-grok.md](./user/providers-grok.md) |
-| **Muse Code** | Cloud-only | Install Muse Code, run `muse login` | [providers-muse.md](./user/providers-muse.md) |
-| **Kiro** *(Early Access)* | Cloud-only | Install Kiro CLI, run `kiro-cli login` | [providers-kiro.md](./user/providers-kiro.md) |
-| **ACP Registry** | Depends on the ACP agent | Add compatible ACP agents under **Settings -> Providers -> Add provider** | [providers-acp.md](./user/providers-acp.md) |
+| Harness                   | Local Open Models                                                      | Setup & Sign-In on Execution Host                                                            | Detailed Guide                                              |
+| ------------------------- | ---------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| **Pi** _(recommended)_    | Native (`models.json`: Ollama, LM Studio, MLX, vLLM, llama.cpp)        | Install Pi (`0.84.3+`, Node `22.19+`), run `pi` -> `/login` or configure local `models.json` | [providers-pi.md](./user/providers-pi.md)                   |
+| **OpenCode**              | Native (auto-discovers Ollama/LM Studio/vLLM + `opencode.jsonc`)       | Install [OpenCode](https://opencode.ai), run `opencode auth login`                           | [providers-opencode.md](./user/providers-opencode.md)       |
+| **Codex**                 | Native (`--oss` / `wire_api = "responses"`; requires `/v1/responses`)  | Install Codex CLI, run `codex login` (or configure `CODEX_HOME`/`config.toml` for `--oss`)   | [providers-codex.md](./user/providers-codex.md)             |
+| **Claude Code**           | Via local Anthropic `/v1/messages` endpoint (Ollama/LM Studio/LiteLLM) | Install Claude Code, run `claude auth login` (or set isolated `ANTHROPIC_BASE_URL` env vars) | [providers-claude.md](./user/providers-claude.md)           |
+| **fx**                    | Via custom OpenAI-compatible endpoint                                  | Install [fx](https://fx.sh), run `fx login`                                                  | [providers-fx.md](./user/providers-fx.md)                   |
+| **Antigravity**           | Cloud-only in Convene's built-in provider                              | Sign in with Google via Welcome page or **Settings -> Providers**                            | [providers-antigravity.md](./user/providers-antigravity.md) |
+| **Grok Build**            | Cloud-only                                                             | Enable in Settings and sign in, or set `CURSOR_API_KEY`                                      | [providers-grok.md](./user/providers-grok.md)               |
+| **Muse Code**             | Cloud-only                                                             | Install Muse Code, run `muse login`                                                          | [providers-muse.md](./user/providers-muse.md)               |
+| **Kiro** _(Early Access)_ | Cloud-only                                                             | Install Kiro CLI, run `kiro-cli login`                                                       | [providers-kiro.md](./user/providers-kiro.md)               |
+| **ACP Registry**          | Depends on the ACP agent                                               | Add compatible ACP agents under **Settings -> Providers -> Add provider**                    | [providers-acp.md](./user/providers-acp.md)                 |
 
 ---
 
@@ -362,6 +362,7 @@ Run this checklist after installing from source to confirm your environment is h
    ```
 
    Confirm the server prints a pairing URL and opens cleanly in your browser.
+
 4. **Verify provider readiness:** Open **Settings -> Providers**, confirm your chosen provider (for example, **Pi**) shows ready, and confirm expected models appear in the model picker.
 5. **Run the [First Successful Example](#first-successful-example):** Open [`examples/firewall-review/`](../examples/firewall-review/) and verify the assistant reads all three files (`assets.csv`, `change-tickets.csv`, `fw-001-patch-verification-2026-12-09.txt`), cites exact filenames and ticket IDs, flags the missing verification record on `CHG-1002`, and makes zero unauthorized edits.
 
@@ -369,16 +370,16 @@ Run this checklist after installing from source to confirm your environment is h
 
 ## Troubleshooting
 
-| Symptom | Likely Cause | Fix |
-| --- | --- | --- |
-| Browser opens to an auth error on `http://localhost:<port>` | Opened bare origin instead of pairing URL | Open the full pairing URL printed by `vp run dev` once per browser profile. |
-| Provider shows "not found" even though CLI works in terminal | Version manager (`nvm`, `fnm`, `mise`, Homebrew) not on server's default `PATH` | Set **Binary path** explicitly on the provider card in **Settings -> Providers**. |
-| Provider readiness probe times out | Slow CLI cold start or large model catalog | Increase the provider probe timeout environment variable (ms) and restart. See [`docs/technical-reference.md`](./technical-reference.md#compatibility-environment-variables) and [`docs/user/install.md`](./user/install.md#provider-check-timeouts). |
-| Expected cloud models are missing under **Pi** | Convene lists strictly what `pi` returns on the **target environment's host**; `~/.pi/agent/auth.json` is empty on that host | SSH into (or open a terminal on) the project's execution host, run `pi` -> `/login`, then click **Refresh** in **Settings -> Providers**. Remember that **Codex** and **Antigravity** are separate top-level harnesses with their own sign-ins. |
-| Pi skips project skills or extensions | Project directory is not yet trusted by Pi | Run `pi` inside that folder on the server host, run `/trust`, and start a new thread (or pass `--no-approve` in Pi launch arguments to keep project files disabled). |
-| `git clone` fails on Windows with path-length errors | Windows `MAX_PATH` limit on nested repository paths | Re-clone with `git clone -c core.longpaths=true https://github.com/agentivlabs/convene.git`. |
-| Process telemetry missing in `vp run dev` | Rust (`cargo`) not installed on host | Expected: dev runs without `native/resource-monitor`. Install Rust stable (`rustup`) if you want process telemetry. |
-| Dev server collides with an existing local profile | Default state directory shared across runs | Pass `--home-dir /tmp/convene-dev --no-seed` (or set a port offset via [`docs/technical-reference.md`](./technical-reference.md#compatibility-environment-variables)); for the built CLI use `--base-dir`. |
+| Symptom                                                      | Likely Cause                                                                                                                 | Fix                                                                                                                                                                                                                                                   |
+| ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Browser opens to an auth error on `http://localhost:<port>`  | Opened bare origin instead of pairing URL                                                                                    | Open the full pairing URL printed by `vp run dev` once per browser profile.                                                                                                                                                                           |
+| Provider shows "not found" even though CLI works in terminal | Version manager (`nvm`, `fnm`, `mise`, Homebrew) not on server's default `PATH`                                              | Set **Binary path** explicitly on the provider card in **Settings -> Providers**.                                                                                                                                                                     |
+| Provider readiness probe times out                           | Slow CLI cold start or large model catalog                                                                                   | Increase the provider probe timeout environment variable (ms) and restart. See [`docs/technical-reference.md`](./technical-reference.md#compatibility-environment-variables) and [`docs/user/install.md`](./user/install.md#provider-check-timeouts). |
+| Expected cloud models are missing under **Pi**               | Convene lists strictly what `pi` returns on the **target environment's host**; `~/.pi/agent/auth.json` is empty on that host | SSH into (or open a terminal on) the project's execution host, run `pi` -> `/login`, then click **Refresh** in **Settings -> Providers**. Remember that **Codex** and **Antigravity** are separate top-level harnesses with their own sign-ins.       |
+| Pi skips project skills or extensions                        | Project directory is not yet trusted by Pi                                                                                   | Run `pi` inside that folder on the server host, run `/trust`, and start a new thread (or pass `--no-approve` in Pi launch arguments to keep project files disabled).                                                                                  |
+| `git clone` fails on Windows with path-length errors         | Windows `MAX_PATH` limit on nested repository paths                                                                          | Re-clone with `git clone -c core.longpaths=true https://github.com/agentivlabs/convene.git`.                                                                                                                                                          |
+| Process telemetry missing in `vp run dev`                    | Rust (`cargo`) not installed on host                                                                                         | Expected: dev runs without `native/resource-monitor`. Install Rust stable (`rustup`) if you want process telemetry.                                                                                                                                   |
+| Dev server collides with an existing local profile           | Default state directory shared across runs                                                                                   | Pass `--home-dir /tmp/convene-dev --no-seed` (or set a port offset via [`docs/technical-reference.md`](./technical-reference.md#compatibility-environment-variables)); for the built CLI use `--base-dir`.                                            |
 
 ---
 

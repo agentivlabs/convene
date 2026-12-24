@@ -136,6 +136,19 @@ describe("vaultReportsCatalog", () => {
     expect(filterVaultReports("CIP-009", "all").map((report) => report.id)).toEqual([
       "CIP-009-Recovery-Plan-and-Testing-Report",
     ]);
+    expect(filterVaultReports("CIP-009 R2", "all").map((report) => report.id)).toEqual([
+      "CIP-009-Recovery-Plan-and-Testing-Report",
+    ]);
+    expect(filterVaultReports("CIP-009 R4", "all")).toEqual([]);
+    expect(filterVaultReports("CIP-007 R3", "all").map((report) => report.id)).toEqual([
+      "CIP-007-System-Security-and-Patch-Report",
+    ]);
+    expect(filterVaultReports("CIP-005 R2", "all").map((report) => report.id)).toEqual([
+      "CIP-005-ESP-and-Remote-Access-Report",
+    ]);
+    expect(filterVaultReports("CIP-014 R4", "all").map((report) => report.id)).toEqual([
+      "CIP-014-Physical-Transmission-Security-Report",
+    ]);
     expect(filterVaultReports("CIP-011", "all").map((report) => report.id)).toEqual([
       "CIP-011-BCSI-Protection-and-Disposal-Report",
     ]);

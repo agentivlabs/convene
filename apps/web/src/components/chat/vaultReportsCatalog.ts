@@ -654,9 +654,23 @@ function normalizeSearchText(value: string): string {
   return value
     .normalize("NFC")
     .toLowerCase()
-    .replace(/[-_/]+/g, " ")
+    .replace(/[-–_/]+/g, " ")
     .replace(/\s+/g, " ")
     .trim();
+}
+
+function expandRequirementRanges(value: string): string {
+  const expanded: string[] = [];
+  for (const match of value.matchAll(/\br(\d+)\s*[–-]\s*r?(\d+)\b/gi)) {
+    const start = Number.parseInt(match[1] ?? "", 10);
+    const end = Number.parseInt(match[2] ?? "", 10);
+    if (!Number.isNaN(start) && !Number.isNaN(end) && start <= end && end - start <= 20) {
+      for (let num = start; num <= end; num += 1) {
+        expanded.push(`r${num}`);
+      }
+    }
+  }
+  return expanded.join(" ");
 }
 
 export function filterVaultReports(
@@ -681,6 +695,7 @@ export function filterVaultReports(
         : report.kind === "focused-view"
           ? "focused view"
           : "general report view";
+    const expandedRequirements = expandRequirementRanges(report.requirementCode);
     const rawHaystack = [
       report.title,
       report.id,
@@ -688,6 +703,7 @@ export function filterVaultReports(
       report.standardCode,
       report.standardVersion ?? "",
       report.requirementCode,
+      expandedRequirements,
       report.description,
       report.templatePath,
       availabilityLabel,

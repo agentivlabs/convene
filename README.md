@@ -23,15 +23,15 @@
 
 Convene runs the AI agents already installed on your workstation or server and gives utility operations, compliance, and business teams one fast workspace to coordinate parallel workstreams, inspect evidence, and keep named humans in control of every decision.
 
-It works with **Pi** *(recommended starting harness for utility teams)*, Claude Code, Codex, OpenCode, Antigravity, Grok Build, Kiro, Muse Code, fx, and any [ACP](./docs/user/providers-acp.md) agent, using local open models (Ollama, LM Studio, MLX, vLLM) or your existing approved cloud subscriptions.
+It works with **Pi** _(recommended starting harness for utility teams)_, Claude Code, Codex, OpenCode, Antigravity, Grok Build, Kiro, Muse Code, fx, and any [ACP](./docs/user/providers-acp.md) agent, using local open models (Ollama, LM Studio, MLX, vLLM) or your existing approved cloud subscriptions.
 
 ## What you get
 
 - **Bring Your Own Intelligence (BYOI).** Convene does not resell tokens or lock you to one AI vendor. It drives the approved local or cloud harnesses already installed on your execution host.
 - **Every agent in one place.** Switch between models and harnesses per thread, from local open models on your own hardware to approved cloud providers.
-- **Parallel workstreams with human review.** Run patch reviews, access checks, and draft audit narratives side by side with distinct scopes, cited sources, and explicit human approval gates. *(Parallel threads organize context; they do not provide OS-level filesystem isolation or safe simultaneous writes to the same file.)*
+- **Parallel workstreams with human review.** Run patch reviews, access checks, and draft audit narratives side by side with distinct scopes, cited sources, and explicit human approval gates. _(Parallel threads organize context; they do not provide OS-level filesystem isolation or safe simultaneous writes to the same file.)_
 - **Remote ready over web and SSH.** Keep files, credentials, and local GPU/MLX models on a dedicated Linux or macOS host and access the Convene workspace from any desktop or mobile browser over Tailscale, LAN, or SSH port forwarding ([remote access](./docs/user/remote-access.md)).
-- **Works on any folder, plus optional Convene Vault.** Open any ordinary local folder immediately, or pair Convene with the optional plain-Markdown [Convene Vault](https://agentivlabs.ai/vault.html) structure for reusable roles, lanes, and review workflows. *(Markdown workflow rules guide teams; they do not replace OS access controls or human compliance authority.)*
+- **Works on any folder, plus optional Convene Vault.** Open any ordinary local folder immediately, or pair Convene with the optional plain-Markdown [Convene Vault](https://agentivlabs.ai/vault.html) structure for reusable roles, lanes, and review workflows. _(Markdown workflow rules guide teams; they do not replace OS access controls or human compliance authority.)_
 - **Built-in `/reports` NERC CIP catalog browser.** Type `/reports` in the composer to browse 54 editable NERC CIP report requests—17 standard-level reports across `CIP-002` through `CIP-015`, 13 general report views, and 24 focused requirement views—and insert an editable draft without sending automatically or running scripts. Built-in commands such as `/clear` and plain-language requests continue to work unchanged.
 - **Git built in.** Isolate edits in worktrees, review exact diffs before anything is saved, and keep a clean audit trail.
 - **Open.** Source code is MIT licensed (see [License and attribution](#license-and-attribution)).
@@ -71,7 +71,7 @@ npm install -g --ignore-scripts @earendil-works/pi-coding-agent
 pi   # run /login for cloud providers, or configure ~/.pi/agent/models.json for local models
 ```
 
-Then enable and refresh the provider in **Settings -> Providers**. See [Pi provider guide](./docs/user/providers-pi.md) and the [full provider matrix](./docs/convene-install-and-operator-guide.md#provider-setup) for Codex, Claude Code, OpenCode, Antigravity, and ACP setup. *(Context read during a thread is sent to whichever harness and model you select; verify local-only setups with external egress blocked before using restricted records.)*
+Then enable and refresh the provider in **Settings -> Providers**. See [Pi provider guide](./docs/user/providers-pi.md) and the [full provider matrix](./docs/convene-install-and-operator-guide.md#provider-setup) for Codex, Claude Code, OpenCode, Antigravity, and ACP setup. _(Context read during a thread is sent to whichever harness and model you select; verify local-only setups with external egress blocked before using restricted records.)_
 
 ## Built-in `/reports` menu
 
@@ -107,7 +107,7 @@ This repository includes a ready-to-open, entirely fictional three-file sample a
 2. Start a thread in **Supervised** mode and ask:
    > Using only the files in this folder, tell me which firewall has an evidenced firmware update, which has an open evidence gap, who the hands-on contact is, and cite the exact filenames and ticket IDs (including any device verification file on disk). Do not modify any files.
 3. **Expected result:** The assistant confirms `FW-001` (`CHG-1001`, `2026-12-09`, firmware `7.4.3-hf2`) is backed by `fw-001-patch-verification-2026-12-09.txt`; flags `FW-002` (`CHG-1002`) as an open evidence gap with no verification file on disk; distinguishes hands-on contact `J. Patel` (`+1 (503) 555-0110`) from accountable owner `E. Alvarez`; and modifies no files.
-4. **Follow-up:** Ask *"Draft a short follow-up request to J. Patel asking for the missing verification record on CHG-1002; do not send anything"* to test multi-turn continuity.
+4. **Follow-up:** Ask _"Draft a short follow-up request to J. Patel asking for the missing verification record on CHG-1002; do not send anything"_ to test multi-turn continuity.
 
 ## "Wait, what are you selling me?"
 
