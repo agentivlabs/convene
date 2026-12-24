@@ -654,14 +654,14 @@ function normalizeSearchText(value: string): string {
   return value
     .normalize("NFC")
     .toLowerCase()
-    .replace(/[-–_/]+/g, " ")
+    .replace(/[\u002D\u2010-\u2015\u2212_/]+/g, " ")
     .replace(/\s+/g, " ")
     .trim();
 }
 
 function expandRequirementRanges(value: string): string {
   const expanded: string[] = [];
-  for (const match of value.matchAll(/\br(\d+)\s*[–-]\s*r?(\d+)\b/gi)) {
+  for (const match of value.matchAll(/\br(\d+)\s*[\u002D\u2010-\u2015\u2212]\s*r?(\d+)\b/gi)) {
     const start = Number.parseInt(match[1] ?? "", 10);
     const end = Number.parseInt(match[2] ?? "", 10);
     if (!Number.isNaN(start) && !Number.isNaN(end) && start <= end && end - start <= 20) {
