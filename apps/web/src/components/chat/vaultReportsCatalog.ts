@@ -686,8 +686,21 @@ export function filterVaultReports(
   if (!normalizedQuery) {
     return [...scoped];
   }
+  const versionPrefixes = cleaned
+    .toLowerCase()
+    .replace(/[\s_/]+/g, " ")
+    .replace(/ ?(?:[-\u2010-\u2015\u2212] ?)+/g, "-")
+    .replace(/\bcip /g, "cip-")
+    // The catalog's 30-day and 35-day review intervals stay topics even after a standard's dash.
+    .replace(/-(?:30|35)[ -]day\b/g, " ")
+    .match(/\bcip-\d{3}-\d[\da-z.]*/g);
   const tokens = normalizedQuery.split(" ");
   return scoped.filter((report) => {
+    if (
+      versionPrefixes?.some((prefix) => !report.standardVersion?.toLowerCase().startsWith(prefix))
+    ) {
+      return false;
+    }
     const availabilityLabel = formatVaultReportAvailabilityLabel(report.availability);
     const kindLabel =
       report.kind === "standard-report"

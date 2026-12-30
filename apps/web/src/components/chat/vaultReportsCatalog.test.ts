@@ -173,10 +173,48 @@ describe("vaultReportsCatalog", () => {
       "CIP-002-Manager-and-Delegation-Matrix",
       "CIP-002-Transfer-and-Scope-Audit",
     ]);
-    expect(filterVaultReports("35-day", "all").map((report) => report.id)).toEqual([
+    for (const query of [
+      "35-day",
+      "CIP-007 35-day",
+      "CIP-007-35-day",
+      "CIP-007\u201435-day",
+      "CIP-007-35 \u2013 day",
+      "CIP-007 \u2013 35 day review",
+    ]) {
+      expect(filterVaultReports(query).map((report) => report.id)).toEqual(["patch-evaluations"]);
+    }
+    for (const query of ["CIP-010-30-day", "CIP-010-30 day"]) {
+      expect(filterVaultReports(query).map((report) => report.id)).toEqual(["baseline-updates"]);
+    }
+    expect(filterVaultReports("nonexistent-report-xyz", "all")).toEqual([]);
+  });
+
+  it("matches versioned CIP identifiers only as prefixes of the report's standard version", () => {
+    for (const query of ["CIP-010-1", "CIP\u00A0010-1", "CIP-010 \u2013 1", "CIP-010-1-R1"]) {
+      expect(filterVaultReports(query)).toEqual([]);
+    }
+    expect(filterVaultReports("CIP-004-4-training")).toEqual([]);
+    expect(filterVaultReports("training_CIP-004-4")).toEqual([]);
+    expect(filterVaultReports("cip\u2011004\u20114\u00A0R4")).toEqual([]);
+    expect(filterVaultReports("CIP-007-7")).toEqual([]);
+    expect(filterVaultReports("CIP-007-7-day")).toEqual([]);
+    expect(filterVaultReports("CIP-010-1 day")).toEqual([]);
+    expect(filterVaultReports("CIP-007-35", "cip-007")).toEqual([]);
+    expect(filterVaultReports("CIP-002-1a")).toEqual([]);
+
+    expect(filterVaultReports("CIP-007-6 R2 35-day").map((report) => report.id)).toEqual([
       "patch-evaluations",
     ]);
-    expect(filterVaultReports("nonexistent-report-xyz", "all")).toEqual([]);
+    const cip002 = filterVaultReports("", "cip-002");
+    expect(filterVaultReports("CIP-002-5")).toEqual(cip002);
+    expect(filterVaultReports("CIP-002-5.")).toEqual(cip002);
+    expect(filterVaultReports("CIP 002 \u2013 5.1A")).toEqual(cip002);
+    expect(filterVaultReports("CIP-002-5.1", "cip-004")).toEqual([]);
+    expect(
+      filterVaultReports("manager cip\u2011002\u20115.1A\u00A0R2", "cip-002").map(
+        (report) => report.id,
+      ),
+    ).toEqual(["CIP-002-Manager-and-Delegation-Matrix"]);
   });
 
   it("builds concise editable plain-language prompts without template bodies or script execution", () => {
