@@ -3,6 +3,7 @@ import * as NodeChildProcess from "node:child_process";
 import * as NodeFS from "node:fs";
 import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
+import * as NodeServices from "@effect/platform-node/NodeServices";
 import { expect } from "vite-plus/test";
 import { afterAll, assert, describe, it } from "@effect/vitest";
 import * as Clock from "effect/Clock";
@@ -17,7 +18,7 @@ import {
   type InputCategoryDigests,
   type Step,
 } from "./check-changed.ts";
-import { decide, readWorkspace } from "../.github/scripts/ci-changes.cjs";
+import { decide, readWorkspace } from "./check-changed-workspace.ts";
 
 describe("check:changed", () => {
   it.effect(
@@ -82,16 +83,96 @@ describe("check:changed", () => {
       }),
   );
 
-  it("triggers build for server, web, and shared contract changes", () => {
-    const packages = readWorkspace();
-    for (const file of [
-      "apps/server/src/orchestration-v2/ThreadSettlementService.ts",
-      "apps/web/src/components/sidebar/SidebarThreadRow.tsx",
-      "packages/contracts/src/settings.ts",
-    ]) {
-      assert.isTrue(decide([file], packages, false).outputs.build, file);
-    }
-  });
+  it.effect("selects affected workspaces and builds for manifest and relative imports", () =>
+    Effect.gen(function* () {
+      const packages = yield* readWorkspace(NodePath.resolve(import.meta.dirname, ".."));
+      const changes = (file: string) => decide([file], packages);
+      for (const file of [
+        "apps/docs/blume.config.ts",
+        "apps/marketing/vite.config.ts",
+        "apps/server/src/orchestration-v2/ThreadSettlementService.ts",
+        "apps/web/src/components/sidebar/SidebarThreadRow.tsx",
+        "packages/contracts/src/settings.ts",
+        "scripts/lib/cli-external-packages.ts",
+        "docs/user/README.md",
+      ]) {
+        assert.isTrue(changes(file).outputs.build, file);
+      }
+      assert.sameMembers(changes("packages/terminal-ghostty/src/index.ts").affected, [
+        "@t3tools/terminal-ghostty",
+        "@t3tools/web",
+        "t3",
+        "@t3tools/evals",
+      ]);
+      assert.sameMembers(changes("scripts/lib/public-config.ts").affected, [
+        "@t3tools/scripts",
+        "t3",
+        "@t3tools/evals",
+        "@t3tools/web",
+        "@t3tools/mobile",
+      ]);
+      assert.deepStrictEqual(changes("scripts/check-changed.ts").affected, ["@t3tools/scripts"]);
+      const links = changes("apps/web/public/.well-known/assetlinks.json");
+      assert.include(links.affected, "@t3tools/mobile");
+      assert.isTrue(links.relatedTests.has("apps/mobile/app.config.test.ts"));
+      for (const file of ["LICENSE", "third-party-licenses.config.json"]) {
+        const licenses = changes(file);
+        assert.includeMembers(licenses.affected, [
+          "@t3tools/scripts",
+          "@t3tools/mobile",
+          "@t3tools/web",
+        ]);
+        assert.isTrue(licenses.relatedTests.has("scripts/lib/third-party-licenses.test.ts"));
+      }
+      const detail = changes("packages/client-runtime/src/work-log/itemDetail.ts");
+      assert.include(detail.affected, "@t3tools/provider-pi");
+      assert.isTrue(detail.relatedTests.has("packages/provider-pi/src/server/adapter.test.ts"));
+      const devIcon = changes("assets/dev/blueprint-web-apple-touch-180.png");
+      assert.sameMembers(devIcon.affected, ["@t3tools/mobile", "t3", "@t3tools/evals"]);
+      assert.isTrue(devIcon.outputs.build);
+      for (const file of [
+        "assets/nightly/nightly-web-apple-touch-180.png",
+        "assets/prod/t3-black-web-apple-touch-180.png",
+      ]) {
+        const icon = changes(file);
+        assert.includeMembers(icon.affected, ["@t3tools/mobile", "@t3tools/web"], file);
+        assert.isTrue(icon.outputs.build, file);
+      }
+      const favicon = changes("assets/nightly/nightly-web-favicon.ico");
+      assert.include(favicon.affected, "@t3tools/web");
+      assert.notInclude(favicon.affected, "@t3tools/mobile");
+      for (const file of [
+        "apps/mobile/assets/welcome.jpg",
+        "apps/mobile/gt.config.json",
+        "apps/mobile/src/i18n/translations/es.json",
+        "apps/mobile/src/features/browser/preview-stream.browser.ts",
+        "apps/mobile/src/features/devices/device-stream.browser.ts",
+      ]) {
+        assert.sameMembers(
+          changes(file).affected,
+          ["@t3tools/mobile", "@t3tools/mobile-nitro"],
+          file,
+        );
+      }
+      const nested = changes("apps/mobile-nitro/Modules/T3Voice/package.json");
+      assert.sameMembers(nested.affected, ["app-t3voice", "@t3tools/mobile-nitro"]);
+      assert.isFalse(nested.outputs.build);
+      assert.deepStrictEqual(changes("docs/user/README.md").affected, []);
+      assert.isFalse(changes("docs/internals/17_scripts.md").outputs.build);
+      assert.deepStrictEqual(
+        changes("oxlint-plugin-t3code/rules/no-em-dash-copy.test.ts").affected,
+        ["@t3tools/oxlint-plugin-t3code"],
+      );
+      for (const file of [
+        "pnpm-lock.yaml",
+        "vite.config.ts",
+        "oxlint-plugin-t3code/rules/no-em-dash-copy.ts",
+        "oxlint-plugin-t3code/legacy-mock-soup-allowlist.json",
+      ]) {
+        assert.lengthOf(changes(file).affected, packages.length, file);
+      }
+    }).pipe(Effect.provide(NodeServices.layer)),
+  );
 });
 
 // Hooks export GIT_DIR and GIT_INDEX_FILE, and user config or the default
@@ -133,7 +214,7 @@ function launcherFixture() {
   for (const file of [
     "scripts/check-changed.ts",
     "scripts/check-changed-command.ts",
-    ".github/scripts/ci-changes.cjs",
+    "scripts/check-changed-workspace.ts",
   ]) {
     write(file, NodeFS.readFileSync(NodePath.join(import.meta.dirname, "..", file), "utf8"));
   }
