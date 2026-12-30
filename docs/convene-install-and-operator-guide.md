@@ -30,7 +30,7 @@ This companion guide reflects **Convene Beta (`0.1.16`)** as built from this sou
 
 | Capability                                            | Status (Beta `0.1.16` source) | Notes                                                                                                                                                                                          |
 | ----------------------------------------------------- | ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Convene workspace (browser UI) & server (from source) | ✅ Working                    | Built on Node `26.14.0` and `pnpm@12.26.0` via `vp` (`vp run dev` or `vp run --filter t3 build`)                                                                                               |
+| Convene workspace (browser UI) & server (from source) | ✅ Working                    | Built on Node `26.15.1` and `pnpm@12.26.0` via `vp` (`vp run dev` or `vp run --filter t3 build`)                                                                                               |
 | Headless server & remote browser access               | ✅ Working                    | `node apps/server/dist/bin.mjs serve`, accessible from desktop and mobile browsers over loopback, LAN, Tailscale, or SSH port forwarding                                                       |
 | 9 built-in harnesses + ACP Registry                   | ✅ Working                    | Harness CLIs are installed and authenticated separately on the execution host                                                                                                                  |
 | Local open models (Ollama / LM Studio / MLX / vLLM)   | ✅ Working                    | Native in `Pi`, `OpenCode`, `Codex --oss`; local endpoint in `Claude Code` and `fx`                                                                                                            |
@@ -193,7 +193,7 @@ See [https://agentivlabs.ai/vault.html#reporting](https://agentivlabs.ai/vault.h
 ### Required on All Build Hosts
 
 - **Git**
-- **Vite+ (`vp`)**, which installs and pins the exact **Node.js `26.14.0`** and **`pnpm@12.26.0`** toolchain declared in root [`package.json`](../package.json)
+- **Vite+ (`vp`)**, which installs and pins the exact **Node.js `26.15.1`** and **`pnpm@12.26.0`** toolchain declared in root [`package.json`](../package.json)
 - **At least one installed, authenticated AI harness CLI** on the machine where Convene's server runs (see [Provider Setup](#provider-setup); for **Pi**, Node.js `22.19+` and Pi `0.84.3+`)
 
 Install Vite+ (`vp`):
@@ -229,7 +229,7 @@ Once `vp` and `git` are installed (on Windows, use `git clone -c core.longpaths=
 git clone https://github.com/agentivlabs/convene.git
 cd convene
 
-# 2. Install workspace dependencies using the pinned Node 26.14.0 / pnpm 12.26.0 toolchain
+# 2. Install workspace dependencies using the pinned Node 26.15.1 / pnpm 12.26.0 toolchain
 vp i
 
 # 3. Start Convene in development mode (server + Convene workspace)
@@ -278,7 +278,7 @@ All scripts below are verified directly against root [`package.json`](../package
 
 | Command                    | What it does                                                                       |
 | -------------------------- | ---------------------------------------------------------------------------------- |
-| `vp i`                     | Install workspace dependencies with pinned `pnpm@12.26.0` & Node `26.14.0`         |
+| `vp i`                     | Install workspace dependencies with pinned `pnpm@12.26.0` & Node `26.15.1`         |
 | `vp run dev`               | Run Convene server + Convene workspace in development mode                         |
 | `vp run dev:server`        | Run only the backend server in development mode                                    |
 | `vp run dev:web`           | Run only the Convene workspace frontend dev server                                 |

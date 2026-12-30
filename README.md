@@ -44,7 +44,7 @@ Convene is in active **Beta** (`0.1.16`) and is currently **build-from-source on
 
 ### From source
 
-Install [Vite+ (`vp`)](https://vite.plus) to pin Node `26.14.0` and `pnpm@12.26.0`, then clone and run:
+Install [Vite+ (`vp`)](https://vite.plus) to pin Node `26.15.1` and `pnpm@12.26.0`, then clone and run:
 
 ```bash
 git clone https://github.com/agentivlabs/convene.git
