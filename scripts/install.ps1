@@ -1,7 +1,7 @@
-# Installs the T3 Code CLI from a GitHub Release archive on Windows. Needs
+# Installs the Convene CLI from a GitHub Release archive on Windows. Needs
 # only PowerShell 5.1+; no Node, npm, or compiler.
 #
-#   irm https://t3.codes/install.ps1 | iex
+#   .\scripts\install.ps1
 #
 # Environment:
 #   T3CODE_CHANNEL           release train to follow: stable, nightly, or preview
@@ -16,8 +16,15 @@
 $ErrorActionPreference = "Stop"
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
-$repo = "pingdotgg/t3code"
-$baseUrl = if ($env:T3CODE_RELEASE_BASE_URL) { $env:T3CODE_RELEASE_BASE_URL.TrimEnd("/") } else { "https://github.com/$repo/releases/download" }
+$repo = "agentivlabs/convene"
+$noRelease = "No matching Convene release has been published. Build from source at https://github.com/$repo#from-source"
+$baseUrl = if ($env:T3CODE_RELEASE_BASE_URL) { $env:T3CODE_RELEASE_BASE_URL } else { "https://github.com/$repo/releases/download" }
+$query = ""
+if ($baseUrl.Contains("?")) {
+  $query = $baseUrl.Substring($baseUrl.IndexOf("?"))
+  $baseUrl = $baseUrl.Substring(0, $baseUrl.IndexOf("?")).TrimEnd("/")
+}
+$baseUrl = $baseUrl.TrimEnd("/")
 $t3Home = if ($env:T3CODE_HOME) { $env:T3CODE_HOME } else { Join-Path $HOME ".t3" }
 $binDir = if ($env:T3CODE_INSTALL_BIN_DIR) { $env:T3CODE_INSTALL_BIN_DIR } else { Join-Path $HOME ".local\bin" }
 # Absolute, so PATH never gets a folder that changes with the working directory.
@@ -93,6 +100,7 @@ function Fetch([string] $uri, [string] $destination, [switch] $progress) {
       if ($response.IsSuccessStatusCode -or -not (Wait-Retry ([int]$response.StatusCode) $attempt)) { break }
       $response.Dispose()
     }
+    if ([int]$response.StatusCode -eq 404) { throw $noRelease }
     $response.EnsureSuccessStatusCode() | Out-Null
     $source = $response.Content.ReadAsStreamAsync().GetAwaiter().GetResult()
     $file = [IO.File]::Create($destination)
@@ -129,7 +137,7 @@ if ($interactive) {
   [Console]::Error.WriteLine()
   for ($i = 0; $i -lt $mark.Length; $i++) {
     $row = $mark[$i].Replace('#', [char]0x2588).Replace('^', [char]0x2580).Replace('_', [char]0x2584)
-    $label = if ($i -eq 1) { "     ${bold}T3 Code$reset" } elseif ($i -eq 2) { "     ${muted}CLI installer$reset" } else { "" }
+    $label = if ($i -eq 1) { "     ${bold}Convene$reset" } elseif ($i -eq 2) { "     ${muted}CLI installer$reset" } else { "" }
     [Console]::Error.WriteLine("  $bold$row$reset$label")
   }
   [Console]::Error.WriteLine()
@@ -149,26 +157,35 @@ $version = $env:T3CODE_VERSION
 if (-not $version) {
   $tagPattern = switch ($channel) {
     "stable" { '^v\d+\.\d+\.\d+$' }
-    "nightly" { '^v\d+\.\d+\.\d+-nightly\.\d+\.\d+$' }
-    "preview" { '^v\d+\.\d+\.\d+-preview\.\d+\.\d+$' }
+    "nightly" { '^v\d+\.\d+\.\d+-nightly\.\d{8}\.\d+$' }
+    "preview" { '^v\d+\.\d+\.\d+-preview\.\d{8}\.\d+$' }
     default { Fail "T3CODE_CHANNEL must be stable, nightly, or preview" }
   }
-  if ($channel -eq "stable") {
-    # release.yml marks only plain stable releases latest. This is a github.com
-    # page, so it is not cut off by a page of newer nightlies or the API quota.
-    $release = Invoke-Retrying { Invoke-RestMethod -Uri "https://github.com/$repo/releases/latest" -Headers @{ "User-Agent" = "t3-install"; "Accept" = "application/json" } }
-    $tag = ($release | Where-Object { $_.tag_name -match $tagPattern }).tag_name
-  } else {
-    $tag = $null
-    for ($page = 1; -not $tag -and $page -le 10; $page++) {
-      $releases = Invoke-Retrying { Invoke-RestMethod -Uri "https://api.github.com/repos/$repo/releases?per_page=100&page=$page" -Headers @{ "User-Agent" = "t3-install" } }
-      $tag = ($releases | Where-Object { -not $_.draft -and $_.tag_name -match $tagPattern } | Select-Object -First 1).tag_name
-      if (-not $releases) { break }
+  $tag = $null
+  for ($page = 1; -not $tag -and $page -le 10; $page++) {
+    try {
+      $response = Invoke-Retrying { Invoke-WebRequest -UseBasicParsing -Uri "https://api.github.com/repos/$repo/releases?per_page=100&page=$page" -Headers @{ "User-Agent" = "convene-install"; "Accept" = "application/vnd.github+json" } }
+    } catch {
+      if ([int]$_.Exception.Response.StatusCode -eq 404) { break }
+      Fail "could not check Convene releases"
     }
+    if ($response.Content -notmatch '^\s*\[') { Fail "invalid Convene release index" }
+    try { $releases = ConvertFrom-Json -InputObject $response.Content }
+    catch { Fail "invalid Convene release index" }
+    foreach ($release in $releases) {
+      if ($release.tag_name -isnot [string] -or -not $release.tag_name -or
+          ($release.PSObject.Properties['draft'] -and $release.draft -isnot [bool]) -or
+          ($release.PSObject.Properties['prerelease'] -and $release.prerelease -isnot [bool])) { Fail "invalid Convene release index" }
+      if (-not $tag -and -not $release.draft -and ($channel -ne "stable" -or -not $release.prerelease) -and $release.tag_name -cmatch $tagPattern) {
+        $tag = $release.tag_name
+      }
+    }
+    if ($releases.Count -lt 100) { break }
   }
-  if (-not $tag) { Fail "could not find a $channel release; set T3CODE_VERSION" }
+  if (-not $tag) { Fail $noRelease }
   $version = $tag.Substring(1)
 }
+if ($version -cnotmatch '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?\z') { Fail "invalid Convene version" }
 if ($version -match '-preview\.') {
   Write-Warning "t3 $version is a preview build. Preview builds are cut by maintainers from unreleased branches to exercise the release pipeline. They can be broken, receive no fixes, and are never offered as updates. Set T3CODE_CHANNEL=stable (the default) for a supported build."
   if ($channel -ne "preview" -and -not $env:T3CODE_VERSION) {
@@ -178,30 +195,62 @@ if ($version -match '-preview\.') {
 
 $stem = "t3-$version-win32-$arch"
 $archive = "$stem.zip"
-$versionsDir = Join-Path $t3Home "runtime\versions"
+$versionsDir = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath((Join-Path $t3Home "runtime\versions"))
 $targetDir = Join-Path $versionsDir $version
-$marker = Join-Path $targetDir ".install-complete"
+function Test-ConveneMarkers([string] $directory, [string] $expectedVersion) {
+  foreach ($name in @(".install-complete", ".convene-install-complete")) {
+    $file = Join-Path $directory $name
+    if (-not (Test-Path -LiteralPath $file -PathType Leaf) -or
+        ([string](Get-Content -LiteralPath $file -Raw)).Trim() -cne $expectedVersion) { return $false }
+  }
+  return $true
+}
 
-if ((Test-Path $marker) -and ((Get-Content $marker -Raw).Trim() -eq $version)) {
+function Assert-ConveneExecutable([string] $directory) {
+  $file = Join-Path $directory "t3.exe"
+  if (-not (Test-Path -LiteralPath $file -PathType Leaf) -or
+      ((Get-Item -Force -LiteralPath $file).Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+    Fail "Convene $version has no runnable executable. Use a separate T3CODE_HOME to reinstall."
+  }
+}
+
+function Assert-ConveneVersion([string] $directory) {
+  $savedColor = $env:FORCE_COLOR
+  try {
+    $env:FORCE_COLOR = "0"
+    $reported = & (Join-Path $directory "t3.exe") --version
+  } finally {
+    $env:FORCE_COLOR = $savedColor
+  }
+  if ($LASTEXITCODE -ne 0) { Fail "Convene executable does not run" }
+  if ($reported -isnot [string] -or $reported.Trim() -cnotin @($version, "v$version", "t3 v$version")) { Fail "Convene executable version mismatch" }
+}
+
+function Assert-ConveneRuntime {
+  if (-not (Test-ConveneMarkers $targetDir $version)) {
+    Fail "another installation uses this directory. Use a separate T3CODE_HOME for Convene."
+  }
+  Assert-ConveneExecutable $targetDir
+}
+if (Test-Path -LiteralPath $targetDir) {
+  Assert-ConveneRuntime
+  Assert-ConveneVersion $targetDir
   Step "Version $version is already downloaded."
 } else {
   New-Item -ItemType Directory -Force -Path $versionsDir | Out-Null
-  $staging = Join-Path $versionsDir (".staging-" + [System.IO.Path]::GetRandomFileName())
+  $staging = Join-Path $versionsDir (".convene-staging-" + [System.IO.Path]::GetRandomFileName())
   New-Item -ItemType Directory -Path $staging | Out-Null
   try {
     if ($interactive) { [Console]::Error.Write("`r$esc[2K") }
-    [Console]::Error.WriteLine("  ${muted}Installing$reset T3 Code $bold$version$reset`n")
+    [Console]::Error.WriteLine("  ${muted}Installing$reset Convene $bold$version$reset`n")
     Step "Downloading..."
     try {
-      Fetch "$baseUrl/v$version/SHA256SUMS" (Join-Path $staging "SHA256SUMS")
+      Fetch "$baseUrl/v$version/SHA256SUMS$query" (Join-Path $staging "SHA256SUMS")
+      Fetch "$baseUrl/v$version/$archive$query" (Join-Path $staging $archive) -progress
     } catch {
-      $status = $_.Exception.Response.StatusCode.value__
-      if ($status -eq 404) {
-        Fail "t3 $version has no release archive for win32-$arch; releases before the self-contained CLI can only be installed with 'npm install -g t3@$version'"
-      }
-      throw
+      if ($_.Exception.Message -eq $noRelease -or [int]$_.Exception.Response.StatusCode -eq 404) { Fail $noRelease }
+      Fail "could not download the release checksums or archive"
     }
-    Fetch "$baseUrl/v$version/$archive" (Join-Path $staging $archive) -progress
 
     Step "Verifying the download..."
 
@@ -211,7 +260,7 @@ if ((Test-Path $marker) -and ((Get-Content $marker -Raw).Trim() -eq $version)) {
     $actual = (Get-FileHash -Algorithm SHA256 (Join-Path $staging $archive)).Hash.ToLowerInvariant()
     if ($actual -ne $expected) { Fail "checksum mismatch for $archive" }
 
-    Step "Extracting T3 Code..."
+    Step "Extracting Convene..."
     # The archive module reads the global preference, not the caller's local scope.
     $savedProgress = $global:ProgressPreference
     try {
@@ -221,14 +270,14 @@ if ((Test-Path $marker) -and ((Get-Content $marker -Raw).Trim() -eq $version)) {
     Get-ChildItem (Join-Path $staging $stem) | Move-Item -Destination $staging
     Remove-Item (Join-Path $staging $stem), (Join-Path $staging $archive), (Join-Path $staging "SHA256SUMS") -Recurse -Force
 
-    & (Join-Path $staging "t3.exe") --version | Out-Null
-    if ($LASTEXITCODE -ne 0) { Fail "the downloaded executable does not run" }
-    Set-Content -Path (Join-Path $staging ".install-complete") -Value $version -NoNewline
+    Assert-ConveneExecutable $staging
+    Assert-ConveneVersion $staging
+    Set-Content -Path (Join-Path $staging ".convene-install-complete") -Value $version -NoNewline
 
-    if (Test-Path $targetDir) { Remove-Item $targetDir -Recurse -Force }
-    Move-Item $staging $targetDir
+    Set-Content -Path (Join-Path $staging ".install-complete") -Value $version -NoNewline
+    [IO.Directory]::Move($staging, $targetDir)
   } catch {
-    if (Test-Path $staging) { Remove-Item $staging -Recurse -Force }
+    if (Test-Path -LiteralPath $staging) { Remove-Item -LiteralPath $staging -Recurse -Force }
     throw
   }
 }
@@ -243,18 +292,32 @@ if (Test-Path -LiteralPath $shim) {
   # Only a shim exactly as written here counts; a user's wrapper that also runs t3.exe does not.
   $existing = [System.IO.File]::ReadAllText($shim, [System.Text.Encoding]::UTF8)
   if ($existing -match '^@echo off\r?\n"([^"]+)" %\*\s*$') { $existingTarget = $Matches[1] }
-  # Full paths, so a target like versions\..\other cannot pass as ours.
-  $ownedPrefix = [System.IO.Path]::GetFullPath($versionsDir).TrimEnd('\', '/') + [System.IO.Path]::DirectorySeparatorChar
-  if ($existingTarget) { $existingTarget = [System.IO.Path]::GetFullPath($existingTarget) }
-  # Exactly <version>\t3.exe, never another program inside a version.
-  $owned = $existingTarget.StartsWith($ownedPrefix, [System.StringComparison]::OrdinalIgnoreCase) -and
-    ($existingTarget.Substring($ownedPrefix.Length) -match '^[^\\/]+\\t3\.exe$')
+  $owned = $false
+  if ([IO.Path]::IsPathRooted($existingTarget) -and (Test-Path -LiteralPath $existingTarget -PathType Leaf)) {
+    $old = Get-Item -Force -LiteralPath $existingTarget
+    $oldDir = $old.Directory
+    # A junction may give the same home two names. Compare its target in that case.
+    function Get-HomePath([string] $directory) {
+      $item = Get-Item -Force -LiteralPath $directory
+      if ($item.LinkType -in @("SymbolicLink", "Junction")) {
+        return [IO.Path]::GetFullPath([IO.Path]::Combine($item.Parent.FullName, @($item.Target)[0]))
+      }
+      return $item.FullName
+    }
+    $owned = -not (Get-Item -Force -LiteralPath $shim).LinkType -and
+      $old.Name -ieq "t3.exe" -and -not $old.LinkType -and
+      -not ($oldDir.Attributes -band [IO.FileAttributes]::ReparsePoint) -and
+      $oldDir.Parent.Name -ieq "versions" -and $oldDir.Parent.Parent.Name -ieq "runtime" -and
+      (Get-HomePath $oldDir.Parent.Parent.Parent.FullName) -eq (Get-HomePath $t3Home) -and
+      (Test-ConveneMarkers $oldDir.FullName $oldDir.Name)
+  }
   if (-not $owned) {
     Fail "another t3 is already at $shim. Remove it and run this again, or run $(Join-Path $targetDir 't3.exe') directly."
   }
 }
 # UTF-8 without a BOM: cmd.exe reads the shim as-is, and ASCII would corrupt
 # non-ASCII characters in the user's home path.
+Assert-ConveneRuntime
 [System.IO.File]::WriteAllText($shim, "@echo off`r`n`"$(Join-Path $targetDir 't3.exe')`" %*", (New-Object System.Text.UTF8Encoding $false))
 # Pruning keeps what this shim points at; a background service cannot see $binDir otherwise.
 $launchers = Join-Path $t3Home "runtime\launchers"
@@ -263,7 +326,7 @@ if (-not ((Test-Path $launchers) -and ((Get-Content $launchers) -contains $shimP
   [System.IO.File]::AppendAllText($launchers, "$shimPath`r`n", (New-Object System.Text.UTF8Encoding $false))
 }
 if ($interactive) { [Console]::Error.Write("`r$esc[2K") }
-[Console]::Error.WriteLine("  ${green}Installed T3 Code $version$reset`n")
+[Console]::Error.WriteLine("  ${green}Installed Convene $version$reset`n")
 if ($binDir.Contains(";")) {
   # PATH would split the folder at the `;`, so name the command in full instead.
   Write-Host "  Run ${bold}& '$($shim.Replace("'", "''"))'$reset to get started.`n"
@@ -280,6 +343,6 @@ if ($binDir.Contains(";")) {
   } elseif ($added) {
     Write-Host "  Run ${bold}t3$reset to get started. For new windows, add $binDir to your PATH.`n"
   } else {
-    Write-Host "  Run ${bold}t3$reset to use T3 Code here, or ${bold}t3 up$reset to use it from your other devices.`n"
+    Write-Host "  Run ${bold}t3$reset to use Convene here, or ${bold}t3 up$reset to use it from your other devices.`n"
   }
 }

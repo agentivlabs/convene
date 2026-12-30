@@ -6174,12 +6174,11 @@
   "9e0bfb0117e752dd": "The environment URL is invalid.",
   "78b74c9039fcde9a": "Only saved bearer environments can be edited.",
   "3aebd53b885b54da": "The saved bearer credential is unavailable.",
-  "b621c5f18bf15dbe": [
-    "Update Convene on ",
+  "39ab08158617a464": [
+    "Build Convene from source at ",
     [
-      "host"
-    ],
-    " manually; it cannot update itself."
+      "url"
+    ]
   ],
   "eb5348123c451d7e": [
     [
@@ -13920,10 +13919,6 @@
     ],
     "."
   ],
-  "90d7f42565532a9d": "Clipboard API is unavailable while copying update command.",
-  "a44c52a5872e5f6a": "Failed to copy update command to the clipboard.",
-  "d301890d58e8e79d": "Clipboard API is unavailable while copying relaunch command.",
-  "2bf4d5fc40e2f0fa": "Failed to copy relaunch command to the clipboard.",
   "5212684812814585": [
     "Update the Convene desktop apps on ",
     [
@@ -13932,31 +13927,6 @@
     "? They will close and relaunch on those machines."
   ],
   "4b615738deb70c94": "Update all",
-  "fcd997c4fbc229c5": "Update command copied",
-  "8b21f11b7c0996f8": "Relaunch command copied",
-  "9aebed060b7e8b35": [
-    "Run `",
-    [
-      "command"
-    ],
-    "` on ",
-    [
-      "serverLabel"
-    ],
-    ", then restart t3 with your usual options."
-  ],
-  "966bdcf0e0beaf09": [
-    "Stop t3 on ",
-    [
-      "serverLabel"
-    ],
-    ", then relaunch with `",
-    [
-      "command"
-    ],
-    "` using the same subcommand and options. This does not update an installed t3 command."
-  ],
-  "bb3c0629dd10fa7b": "Could not copy update command",
   "1b9a7ec8537ef018": [
     "Update the Convene desktop app that runs the ",
     [
@@ -13965,7 +13935,7 @@
     "? It will close and relaunch on that machine."
   ],
   "791034d8f578b489": "Copy update command",
-  "e57d9acafee56822": "Copy relaunch command",
+  "8c199374240a0587": "Build Convene from source",
   "bbcecf4812943489": "Update",
   "0f653542ff9c0cae": [
     [
@@ -16420,8 +16390,8 @@
     "."
   ],
   "32fc030f2962f0cf": "Connect to this server to check releases.",
-  "14cba9a2080ebbc9": "This server does not support registry lookups. Update it before switching tracks.",
-  "5d381e48fec89417": "Could not check this environment's npm registry. Check the connection and registry settings.",
+  "6200892e7f50e61a": "This server does not support release checks. Update it before switching tracks.",
+  "08df3f575ffa0a6c": "Could not check Convene releases. Check your connection and try again.",
   "86fc7cdafcf9b958": "Connect to a server to check releases.",
   "b7aedb07ed89a954": "Could not tell whether this environment runs on this computer.",
   "6f0b47519a5e3916": "Port forwarding needs the desktop app.",
@@ -30027,15 +29997,6 @@
   "0be6b2546df12f66": "Stop",
   "7dbd7e8943e8931f": "Opening microphone…",
   "efa31f38b611e912": "Could not play this recording. Try recording again.",
-  "5e863511e8af63b1": "iPhone and iPad",
-  "9c44d877725e13a7": "Connect to your server from your phone or tablet.",
-  "a70037f5ab490816": [
-    [
-      "store"
-    ],
-    " link"
-  ],
-  "cdcdc54a444a3636": "Scan with your phone camera.",
   "3f2d35c74165d3fb": [
     "We do not recommend managing multiple ",
     {
@@ -34557,12 +34518,11 @@
     ],
     " family"
   ],
-  "f185179de4cad4e1": [
-    "Could not find the latest ",
+  "e6cd78756e40a1a3": [
+    "No matching Convene release has been published. Build from source at ",
     [
-      "label"
-    ],
-    " release in this environment's npm registry."
+      "url"
+    ]
   ],
   "6809d46f90948c8f": "Checking releases…",
   "9009d3dd5fa62bb6": [
@@ -35383,8 +35343,6 @@
   "44d8a71d6a8af6ff": "release channel stable latest nightly prerelease",
   "57e546f4a6e5972e": "t3 command",
   "53950e7deed2d40e": "cli terminal shell path install command line",
-  "91b2507cf21becbe": "Mobile app",
-  "9fd00997254ee3c0": "phone tablet iPhone iPad iOS Android App Store Google Play QR",
   "85f5f7c3376675f8": "Welcome page",
   "52cc0414cbdbfbcf": "onboarding setup first run getting started agents import projects",
   "c3bdc69d53bbc007": "Privacy policy",
@@ -36226,15 +36184,12 @@
     ],
     " first"
   ],
-  "5bf1bff850b56ce0": [
+  "f57761d865b184ab": [
+    "database compatibility with ",
     [
       "version"
     ],
-    " predates database checks; wait for a newer ",
-    [
-      "to"
-    ],
-    " release"
+    " could not be verified"
   ],
   "666705b3d02b63b1": [
     "its database has changes ",
@@ -36258,16 +36213,12 @@
     ],
     " first."
   ],
-  "60e720e394f3ad68": [
-    "This app cannot switch: ",
+  "5feb1f62d9ae8857": [
+    "This app cannot switch because database compatibility with ",
     [
       "version"
     ],
-    " predates database checks; wait for a newer ",
-    [
-      "to"
-    ],
-    " release."
+    " could not be verified."
   ],
   "cd28639518a583e3": [
     "This app cannot switch: its database has changes ",
@@ -36285,13 +36236,7 @@
     " has them."
   ],
   "95e8a42009e3e264": "This app cannot switch: its server is not connected, so its database cannot be checked.",
-  "87bfe43f232120be": [
-    "run `",
-    [
-      "command"
-    ],
-    "` there"
-  ],
+  "c58e149d2110afa6": "switch tracks manually using this host’s Convene CLI and the same data directory",
   "57b3e781016d3dff": "runs a preview build",
   "c046472a4d7893f5": "change the update track on that machine",
   "a939bb5278f574b8": "switch the Mac app on that Mac",

@@ -8,13 +8,13 @@ Open the command palette (`Cmd/Ctrl+K`) and run **Triage an issue**. A no-projec
 
 ## In a terminal
 
-If the app won't start or in-app triage fails, run:
+If the app won't start or in-app triage fails, run these commands from your [Convene source build](https://github.com/agentivlabs/convene#from-source).
 
 ```sh
-npx t3 triage
+node apps/server/dist/bin.mjs triage
 # Or choose a specific CLI agent and model:
-npx t3 triage --agent codex --model <model-id>
-npx t3 triage --agent antigravity
+node apps/server/dist/bin.mjs triage --agent codex --model <model-id>
+node apps/server/dist/bin.mjs triage --agent antigravity
 ```
 
 Supports Claude Code, Codex, and standalone Antigravity (`agy` on `PATH` with its own sign-in; T3's managed ACP runtime does not include the standalone terminal CLI).

@@ -74,15 +74,14 @@ export const en = {
     browseSource: "Browse source",
     ctaTitle: "Your agents deserve better than a terminal.",
     ctaSub:
-      "T3 Code is free, open source and fast. Install it, plug in the harness you already pay for, and let your agents get to work.",
+      "Convene is free, open source and fast. Install it, plug in the harness you already pay for, and let your agents get to work.",
     otherPlatforms: "Other platforms",
   },
   download: {
-    title: "Download T3 Code for macOS, Windows, and Linux | T3 Code",
-    description:
-      "Download the official T3 Code desktop app for macOS, Windows, or Linux, or get the iOS and Android apps. t3.codes is the only official download site.",
+    title: "Download Convene",
+    description: "Build Convene from source",
     breadcrumb: "Download",
-    heading: "Download T3 Code",
+    heading: "Download Convene",
     channelLabel: "Release channel",
     stable: "Stable",
     nightly: "Nightly",
@@ -93,11 +92,12 @@ export const en = {
     mobile: "Mobile",
     iphoneIpad: "iPhone & iPad",
     terminal: "Terminal",
-    tryOnce: "Or try it once without installing:",
+    buildFromSource: "Build Convene from source",
+    noRelease: "No matching Convene release has been published. Build from source",
     allBuilds: "All builds are on the {link}",
     releasesPage: "GitHub releases page",
     builtAgo: "Built {age}",
-    releasesFallback: "Releases",
+    releasesFallback: "Could not check releases. View releases on GitHub",
   },
 };
 

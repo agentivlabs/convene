@@ -144,6 +144,8 @@ it.layer(
     readonly label: string;
     readonly installed: boolean;
     readonly status?: Partial<BootService.BootServiceStatus>;
+    readonly conveneRuntime?: boolean;
+    readonly missingState?: boolean;
     readonly installFails?: boolean;
     readonly restartFails?: boolean;
     readonly fails?: boolean;
@@ -161,6 +163,40 @@ it.layer(
     readonly envAfter: string;
   }>([
     {
+      label: "an installed service without a readable active version is left untouched",
+      installed: true,
+      missingState: true,
+      env: "T3CODE_LAN=false\n",
+      args: ["--lan", "--yes"],
+      fails: true,
+      installs: 0,
+      restarts: 0,
+      envAfter: "T3CODE_LAN=false\n",
+    },
+    {
+      label: "a newer foreign service is left untouched",
+      installed: true,
+      status: { current: false, installedVersion: "99.0.0" },
+      conveneRuntime: false,
+      env: "T3CODE_LAN=false\n",
+      args: ["--lan", "--yes"],
+      fails: true,
+      installs: 0,
+      restarts: 0,
+      envAfter: "T3CODE_LAN=false\n",
+    },
+    {
+      label: "a newer Convene service can still change its network settings",
+      installed: true,
+      status: { current: false, installedVersion: "99.0.0" },
+      conveneRuntime: true,
+      env: "T3CODE_LAN=false\n",
+      args: ["--lan", "--yes"],
+      installs: 0,
+      restarts: 1,
+      envAfter: "T3CODE_LAN=true\n",
+    },
+    {
       label: "nothing changed",
       installed: true,
       env: "T3CODE_LAN=false\n",
@@ -171,7 +207,7 @@ it.layer(
     },
     {
       label: "the local network opens",
-      prints: ["Run `t3 pair --base-dir <baseDir>`."],
+      prints: ["Run `/usr/bin/node /convene/apps/server/dist/bin.mjs pair --base-dir <baseDir>`."],
       installed: true,
       env: "T3CODE_LAN=false\n",
       args: ["--lan"],
@@ -201,7 +237,9 @@ it.layer(
     {
       label: "a failed update keeps service.env matching the old service",
       // The old service still runs, so no foreground server is offered.
-      prints: ["Fix that, then run `t3 up --base-dir <baseDir>` again."],
+      prints: [
+        "Fix that, then run `/usr/bin/node /convene/apps/server/dist/bin.mjs up --base-dir <baseDir>` again.",
+      ],
       installed: true,
       status: { current: false },
       installFails: true,
@@ -256,12 +294,28 @@ it.layer(
       const fs = yield* FileSystem.FileSystem;
       const baseDir = yield* fs.makeTempDirectoryScoped({ prefix: "t3-up-test-" });
       yield* fs.writeFileString(`${baseDir}/service.env`, input.env);
+      const installedVersion =
+        input.installed && !input.missingState
+          ? (input.status?.installedVersion ?? packageJson.version)
+          : undefined;
+      if (installedVersion !== undefined) {
+        const dir = `${baseDir}/runtime/versions/${installedVersion}`;
+        yield* fs.makeDirectory(dir, { recursive: true });
+        yield* fs.writeFileString(`${dir}/.install-complete`, installedVersion);
+        yield* fs.writeFileString(
+          `${dir}/${HostProcess.Platform.defaultValue() === "win32" ? "t3.exe" : "t3"}`,
+          "",
+        );
+        if (input.conveneRuntime !== false)
+          yield* fs.writeFileString(`${dir}/.convene-install-complete`, installedVersion);
+      }
       let installs = 0;
       let restarts = 0;
       const status = {
         ...SERVICE,
         installed: input.installed,
         current: input.installed,
+        ...(installedVersion === undefined ? {} : { installedVersion }),
         ...input.status,
       };
       const bootService = BootService.BootService.of({
@@ -305,6 +359,13 @@ it.layer(
       const { exit, lines } = yield* run(["--base-dir", baseDir, ...input.args]).pipe(
         Effect.provideService(BootService.BootService, bootService),
         Effect.provideService(HostProcess.Environment, {}),
+        Effect.provideService(HostProcess.ExecutablePath, "/usr/bin/node"),
+        Effect.provideService(HostProcess.Arguments, [
+          "/usr/bin/node",
+          "/convene/apps/server/dist/bin.mjs",
+        ]),
+        Effect.provideService(HostProcess.Platform, "linux"),
+        Effect.provideService(HostProcess.IsExecutable, false),
         input.answer === undefined
           ? (effect) => effect
           : Effect.provideService(Terminal.Terminal, answering(input.answer)),

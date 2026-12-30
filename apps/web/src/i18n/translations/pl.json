@@ -9611,12 +9611,11 @@
   "9e0bfb0117e752dd": "Adres URL środowiska jest nieprawidłowy.",
   "78b74c9039fcde9a": "Edytować można tylko środowiska z zapisanym tokenem bearer.",
   "3aebd53b885b54da": "Zapisane poświadczenie bearer jest niedostępne.",
-  "b621c5f18bf15dbe": [
-    "Zaktualizuj Convene na ",
+  "39ab08158617a464": [
+    "Zbuduj Convene ze źródeł zgodnie z instrukcją na stronie ",
     [
-      "host"
-    ],
-    " ręcznie; nie może zaktualizować się samodzielnie."
+      "url"
+    ]
   ],
   "eb5348123c451d7e": [
     [
@@ -18085,10 +18084,6 @@
     ],
     "."
   ],
-  "90d7f42565532a9d": "Clipboard API jest niedostępne podczas kopiowania polecenia aktualizacji.",
-  "a44c52a5872e5f6a": "Nie udało się skopiować polecenia aktualizacji do schowka.",
-  "d301890d58e8e79d": "Clipboard API jest niedostępne podczas kopiowania polecenia ponownego uruchomienia.",
-  "2bf4d5fc40e2f0fa": "Nie udało się skopiować polecenia ponownego uruchomienia do schowka.",
   "5212684812814585": [
     "Zaktualizować aplikacje desktopowe Convene na ",
     [
@@ -18097,31 +18092,6 @@
     "? Zostaną zamknięte i ponownie uruchomione na tych komputerach."
   ],
   "4b615738deb70c94": "Zaktualizuj wszystkie",
-  "fcd997c4fbc229c5": "Polecenie aktualizacji skopiowane",
-  "8b21f11b7c0996f8": "Polecenie ponownego uruchomienia skopiowane",
-  "9aebed060b7e8b35": [
-    "Uruchom `",
-    [
-      "command"
-    ],
-    "` na ",
-    [
-      "serverLabel"
-    ],
-    ", a następnie uruchom ponownie t3 z Twoimi zwykłymi opcjami."
-  ],
-  "966bdcf0e0beaf09": [
-    "Zatrzymaj t3 na ",
-    [
-      "serverLabel"
-    ],
-    ", a następnie uruchom ponownie z `",
-    [
-      "command"
-    ],
-    "` używając tego samego podpolecenia i opcji. To nie aktualizuje zainstalowanego polecenia t3."
-  ],
-  "bb3c0629dd10fa7b": "Nie udało się skopiować polecenia aktualizacji",
   "1b9a7ec8537ef018": [
     "Zaktualizować aplikację desktopową Convene, która uruchamia ",
     [
@@ -18130,7 +18100,7 @@
     "? Zostanie zamknięta i ponownie uruchomiona na tym komputerze."
   ],
   "791034d8f578b489": "Skopiuj polecenie aktualizacji",
-  "e57d9acafee56822": "Skopiuj polecenie ponownego uruchomienia",
+  "8c199374240a0587": "Zbuduj Convene ze źródeł",
   "bbcecf4812943489": "Zaktualizuj",
   "0f653542ff9c0cae": [
     [
@@ -21019,8 +20989,8 @@
     "."
   ],
   "32fc030f2962f0cf": "Połącz się z tym serwerem, aby sprawdzić wydania.",
-  "14cba9a2080ebbc9": "Ten serwer nie obsługuje sprawdzania rejestru. Zaktualizuj go przed przełączeniem torów.",
-  "5d381e48fec89417": "Nie udało się sprawdzić rejestru npm tego środowiska. Sprawdź połączenie i ustawienia rejestru.",
+  "6200892e7f50e61a": "Ten serwer nie obsługuje sprawdzania wydań. Zaktualizuj go przed zmianą kanału.",
+  "08df3f575ffa0a6c": "Nie udało się sprawdzić wydań Convene. Sprawdź połączenie i spróbuj ponownie.",
   "86fc7cdafcf9b958": "Połącz się z serwerem, aby sprawdzić wydania.",
   "b7aedb07ed89a954": "Nie udało się ustalić, czy to środowisko działa na tym komputerze.",
   "6f0b47519a5e3916": "Przekierowanie portów wymaga aplikacji desktopowej.",
@@ -36278,15 +36248,6 @@
   "0be6b2546df12f66": "Zatrzymaj",
   "7dbd7e8943e8931f": "Otwieranie mikrofonu…",
   "efa31f38b611e912": "Nie udało się odtworzyć tego nagrania. Spróbuj nagrać ponownie.",
-  "5e863511e8af63b1": "iPhone i iPad",
-  "9c44d877725e13a7": "Połącz się ze swoim serwerem z telefonu lub tabletu.",
-  "a70037f5ab490816": [
-    "Link ",
-    [
-      "store"
-    ]
-  ],
-  "cdcdc54a444a3636": "Zeskanuj aparatem telefonu.",
   "3f2d35c74165d3fb": [
     "Nie zalecamy zarządzania wieloma kontami ",
     {
@@ -41127,12 +41088,11 @@
       "title"
     ]
   ],
-  "f185179de4cad4e1": [
-    "Nie udało się znaleźć najnowszego wydania ",
+  "e6cd78756e40a1a3": [
+    "Nie opublikowano pasującej wersji Convene. Zbuduj ją ze źródeł zgodnie z instrukcją na stronie ",
     [
-      "label"
-    ],
-    " w rejestrze npm tego środowiska."
+      "url"
+    ]
   ],
   "6809d46f90948c8f": "Sprawdzanie wydań…",
   "9009d3dd5fa62bb6": [
@@ -41993,8 +41953,6 @@
   "44d8a71d6a8af6ff": "kanał wydań stable najnowszy nightly przedpremierowy",
   "57e546f4a6e5972e": "komenda t3",
   "53950e7deed2d40e": "cli terminal shell ścieżka instalacja wiersz poleceń",
-  "91b2507cf21becbe": "Aplikacja mobilna",
-  "9fd00997254ee3c0": "telefon tablet iPhone iPad iOS Android App Store Google Play QR",
   "85f5f7c3376675f8": "Strona powitalna",
   "52cc0414cbdbfbcf": "onboarding konfiguracja pierwsze uruchomienie zaczynamy agenci import projekty",
   "c3bdc69d53bbc007": "Polityka prywatności",
@@ -43177,14 +43135,12 @@
       "from"
     ]
   ],
-  "5bf1bff850b56ce0": [
+  "f57761d865b184ab": [
+    "nie udało się sprawdzić zgodności bazy danych z wersją ",
     [
       "version"
     ],
-    " jest starsze niż sprawdzanie bazy danych; poczekaj na nowsze wydanie ",
-    [
-      "to"
-    ]
+    ""
   ],
   "666705b3d02b63b1": [
     "jego baza danych zawiera zmiany, których ",
@@ -43208,14 +43164,10 @@
     ],
     "."
   ],
-  "60e720e394f3ad68": [
-    "Ta aplikacja nie może przełączyć: ",
+  "5feb1f62d9ae8857": [
+    "Aplikacja nie może zmienić kanału, ponieważ nie udało się sprawdzić zgodności bazy danych z wersją ",
     [
       "version"
-    ],
-    " jest starsze niż sprawdzanie bazy danych; poczekaj na nowsze wydanie ",
-    [
-      "to"
     ],
     "."
   ],
@@ -43235,13 +43187,7 @@
     " ich nie będzie miało."
   ],
   "95e8a42009e3e264": "Ta aplikacja nie może przełączyć: jej serwer nie jest połączony, więc nie można sprawdzić jej bazy danych.",
-  "87bfe43f232120be": [
-    "uruchom tam `",
-    [
-      "command"
-    ],
-    "`"
-  ],
+  "c58e149d2110afa6": "zmień kanał ręcznie za pomocą interfejsu CLI Convene na tym hoście, używając tego samego katalogu danych",
   "57b3e781016d3dff": "uruchamia wersję preview",
   "c046472a4d7893f5": "zmień kanał aktualizacji na tym komputerze",
   "a939bb5278f574b8": "przełącz aplikację Mac na tym Macu",

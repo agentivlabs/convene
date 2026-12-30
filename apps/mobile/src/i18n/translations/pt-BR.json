@@ -3930,12 +3930,12 @@
     " nesta máquina."
   ],
   "a15257510a1a91f5": "Você está atualizado.",
-  "9b6270295aed9be3": [
+  "a4d04e969aab83b2": [
     "A versão ",
     [
       "version"
     ],
-    " está disponível."
+    " foi publicada. Ao atualizar, este host verificará se há uma compilação compatível."
   ],
   "4a5322248e3eb6a1": "Atualização necessária",
   "df0efc81cb7bcfa1": [
@@ -5372,12 +5372,11 @@
     " com a qual esta conta está conectada."
   ],
   "5b811fe10c8da6b8": "Ainda não disponível",
-  "fc230b458d2e6847": [
-    "Nenhuma versão ",
+  "e6cd78756e40a1a3": [
+    "Nenhuma versão compatível do Convene foi publicada. Compile a partir do código-fonte seguindo as instruções em ",
     [
-      "channel"
-    ],
-    " foi encontrada."
+      "url"
+    ]
   ],
   "eef2e73fa6620cea": "fixado pelo fork de markdown",
   "5da8957fc626070a": [
@@ -13654,12 +13653,11 @@
   "9e0bfb0117e752dd": "A URL do ambiente é inválida.",
   "78b74c9039fcde9a": "Só é possível editar ambientes bearer salvos.",
   "3aebd53b885b54da": "A credencial bearer salva não está disponível.",
-  "b621c5f18bf15dbe": [
-    "Atualize o Convene em ",
+  "39ab08158617a464": [
+    "Compile o Convene a partir do código-fonte seguindo as instruções em ",
     [
-      "host"
-    ],
-    " manualmente; ele não consegue se atualizar sozinho."
+      "url"
+    ]
   ],
   "eb5348123c451d7e": [
     [
@@ -21032,14 +21030,6 @@
       "version"
     ],
     ". O servidor vai reiniciar e se reconectar. As threads em execução podem ser interrompidas."
-  ],
-  "cc6d88f9820517a8": "Atualize o app desktop nesta máquina.",
-  "41b67c1c5549c994": [
-    "Atualize e reinicie o ",
-    [
-      "product"
-    ],
-    " nesta máquina."
   ],
   "3ca016f9b59fd6a9": "Status dos provedores atualizado.",
   "765b349b61bb515d": "Este ambiente não está mais salvo neste dispositivo.",

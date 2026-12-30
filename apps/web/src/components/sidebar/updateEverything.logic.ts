@@ -190,7 +190,7 @@ function unavailableReason(
   return null;
 }
 
-/** The latest release on the track a fleet switches to, as npm reports it. */
+/** The latest release on the track a fleet switches to. */
 export interface ChannelSwitchRelease {
   readonly channel: DesktopUpdateChannel;
   readonly version: string;
@@ -211,7 +211,7 @@ export const channelSwitchLabel = (
 const crossesTrack = (fromVersion: string, release: ChannelSwitchRelease) =>
   desktopUpdateChannelOf(fromVersion) !== release.channel;
 
-type ChannelSwitchBlock = "server-predates-checks" | "release-predates-checks" | "unsupported";
+type ChannelSwitchBlock = "server-predates-checks" | "unknown-release-migration" | "unsupported";
 
 function channelSwitchBlock(
   fromVersion: string,
@@ -219,9 +219,9 @@ function channelSwitchBlock(
   currentMigration: number | undefined,
 ): ChannelSwitchBlock | null {
   if (!crossesTrack(fromVersion, release)) return null;
-  // Servers and releases from before this check report no migration number.
+  // A release tag alone says nothing about database compatibility.
   if (currentMigration === undefined) return "server-predates-checks";
-  if (release.databaseMigration === undefined) return "release-predates-checks";
+  if (release.databaseMigration === undefined) return "unknown-release-migration";
   return currentMigration > release.databaseMigration ? "unsupported" : null;
 }
 
@@ -239,10 +239,8 @@ function channelSwitchBlockReason(
   switch (block) {
     case "server-predates-checks":
       return resolve(msg`its server predates database checks; update it on ${{ from }} first`);
-    case "release-predates-checks":
-      return resolve(
-        msg`${{ version }} predates database checks; wait for a newer ${{ to }} release`,
-      );
+    case "unknown-release-migration":
+      return resolve(msg`database compatibility with ${{ version }} could not be verified`);
     case "unsupported":
       return resolve(
         msg`its database has changes ${{ version }} does not support yet; stay on ${{ from }} until ${{ to }} has them`,
@@ -264,9 +262,9 @@ function localChannelSwitchBlockReason(
       return resolve(
         msg`This app cannot switch: its server predates database checks; update it on ${{ from }} first.`,
       );
-    case "release-predates-checks":
+    case "unknown-release-migration":
       return resolve(
-        msg`This app cannot switch: ${{ version }} predates database checks; wait for a newer ${{ to }} release.`,
+        msg`This app cannot switch because database compatibility with ${{ version }} could not be verified.`,
       );
     case "unsupported":
       return resolve(
@@ -410,7 +408,7 @@ export function collectChannelSwitchTargets(
     ) {
       skip(
         resolve(
-          msg`run \`${{ command: `t3 update --channel ${release.channel === "nightly" ? "nightly" : "stable"} --allow-downgrade` }}\` there`,
+          msg("switch tracks manually using this host’s Convene CLI and the same data directory"),
         ),
       );
       continue;

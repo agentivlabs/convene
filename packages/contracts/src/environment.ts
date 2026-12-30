@@ -170,7 +170,9 @@ export const ExecutionEnvironmentCapabilities = Schema.Struct({
   threadPullRequestWatch: Schema.optionalKey(Schema.Boolean),
   pullRequestStackActions: Schema.optionalKey(Schema.Boolean),
   serverSelfUpdate: Schema.optionalKey(ServerSelfUpdateCapability),
-  /** Server answers server.getNpmRelease using its configured npm registry. */
+  /** Without this flag, even an update to an exact version can install upstream T3 Code. */
+  conveneReleases: Schema.optionalKey(Schema.Boolean),
+  /** Server answers the legacy server.getNpmRelease RPC. */
   npmReleaseLookup: Schema.optionalKey(Schema.Boolean),
   /** Manual commands must update this install, not the host's default global prefix. */
   serverInstallation: ForwardCompatibleOptional(ServerInstallation),
@@ -272,6 +274,19 @@ export const ExecutionEnvironmentCapabilities = Schema.Struct({
   wsAckWindow: Schema.optionalKey(Schema.Int.check(Schema.isGreaterThanOrEqualTo(1))),
 });
 export type ExecutionEnvironmentCapabilities = typeof ExecutionEnvironmentCapabilities.Type;
+
+export function supportsConveneServerUpdate(
+  capabilities: Pick<
+    ExecutionEnvironmentCapabilities,
+    "conveneReleases" | "serverSelfUpdate" | "desktopAppUpdate"
+  >,
+) {
+  return (
+    capabilities.conveneReleases === true &&
+    capabilities.serverSelfUpdate !== undefined &&
+    (capabilities.serverSelfUpdate !== "desktop-managed" || capabilities.desktopAppUpdate === true)
+  );
+}
 
 export const ExecutionEnvironmentDescriptor = Schema.Struct({
   environmentId: EnvironmentId,

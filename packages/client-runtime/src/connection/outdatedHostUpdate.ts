@@ -1,7 +1,10 @@
+import { CONVENE_SOURCE_URL } from "@t3tools/shared/cliRelease";
 import { msg } from "gt-i18n";
 import { MarkedText, translatableMessage } from "../errors/translatable.ts";
 import {
+  supportsConveneServerUpdate,
   ORCHESTRATION_PROTOCOL_VERSION,
+  ORCHESTRATION_PROTOCOL_QUERY_PARAM,
   type EnvironmentId,
   type ExecutionEnvironmentDescriptor,
   type ServerSelfUpdateInput,
@@ -75,9 +78,8 @@ export const describeOutdatedHost = (environmentId: EnvironmentId) =>
   reachOutdatedHost(environmentId).pipe(Effect.map(({ descriptor }) => descriptor));
 
 /**
- * The normal session refuses to open against such a host, so this opens a bare
- * socket and calls only the self-update RPCs, whose wire shape has not changed
- * across protocol versions.
+ * Negotiate the outdated host's protocol only for the config and update RPCs.
+ * The HTTP descriptor and the socket can reach different servers.
  */
 export const updateOutdatedHost = Effect.fn("clientRuntime.connection.updateOutdatedHost")(
   function* (
@@ -99,26 +101,25 @@ export const updateOutdatedHost = Effect.fn("clientRuntime.connection.updateOutd
       yield* registry.setCompatibility(environmentId, null);
     });
 
-    // A host updated by hand is already compatible, and a bare socket would be
-    // rejected with 426, so there is nothing to update.
+    const unsupported = new OutdatedHostUpdateError({
+      environmentId,
+      ...translatableMessage(msg`Build Convene from source at ${{ url: CONVENE_SOURCE_URL }}`),
+    });
+    if (descriptor.environmentId !== environmentId) return yield* unsupported;
     if (isCompatibleDescriptor(descriptor)) {
       yield* clearBlock;
       return { targetVersion: descriptor.serverVersion };
     }
 
-    const capabilities = descriptor.capabilities;
+    const protocol = descriptor.orchestrationProtocolVersion;
     if (
-      capabilities.serverSelfUpdate === undefined ||
-      (capabilities.serverSelfUpdate === "desktop-managed" &&
-        capabilities.desktopAppUpdate !== true)
-    ) {
-      return yield* new OutdatedHostUpdateError({
-        environmentId,
-        ...translatableMessage(
-          msg`Update T3 Code on ${{ host: descriptor.label }} manually; it cannot update itself.`,
-        ),
-      });
-    }
+      (protocol !== undefined && (protocol < 1 || protocol > ORCHESTRATION_PROTOCOL_VERSION)) ||
+      !supportsConveneServerUpdate(descriptor.capabilities)
+    )
+      return yield* unsupported;
+    const socketUrl = new URL(prepared.socketUrl);
+    if (protocol !== undefined)
+      socketUrl.searchParams.set(ORCHESTRATION_PROTOCOL_QUERY_PARAM, String(protocol));
 
     const result = yield* Effect.scoped(
       Effect.gen(function* () {
@@ -133,7 +134,7 @@ export const updateOutdatedHost = Effect.fn("clientRuntime.connection.updateOutd
           ).pipe(
             Layer.provide(
               Layer.mergeAll(
-                Socket.layerWebSocket(prepared.socketUrl, {
+                Socket.layerWebSocket(socketUrl.toString(), {
                   openTimeout: SOCKET_OPEN_TIMEOUT,
                   ...(prepared.socketHeaders ? { headers: prepared.socketHeaders } : {}),
                 }).pipe(
@@ -145,6 +146,27 @@ export const updateOutdatedHost = Effect.fn("clientRuntime.connection.updateOutd
           ),
         );
         const client = yield* makeWsRpcProtocolClient.pipe(Effect.provide(protocolContext));
+
+        const { environment, managedPolicy } = yield* client[WS_METHODS.serverGetConfig]({}).pipe(
+          Effect.timeout(SOCKET_OPEN_TIMEOUT),
+        );
+        const { capabilities } = environment;
+        if (
+          environment.environmentId !== environmentId ||
+          environment.serverVersion !== descriptor.serverVersion ||
+          (environment.orchestrationProtocolVersion ?? 1) !== (protocol ?? 1) ||
+          !supportsConveneServerUpdate(capabilities) ||
+          capabilities.serverSelfUpdate !== descriptor.capabilities.serverSelfUpdate
+        )
+          return yield* unsupported;
+        if (managedPolicy?.limits?.updates?.mode === "off") {
+          return yield* new OutdatedHostUpdateError({
+            environmentId,
+            ...translatableMessage(
+              msg`${{ organization: managedPolicy.organization }} manages Convene updates.`,
+            ),
+          });
+        }
 
         let updateResult: ServerSelfUpdateResult;
         if (capabilities.serverSelfUpdateProgress === true) {

@@ -63,6 +63,15 @@ const makeClient = (host: FakeLauncherProcess, currentVersion: string) =>
     Effect.provide(ProcessRunner.layer.pipe(Layer.provideMerge(NodeServices.layer))),
   );
 
+const markRuntime = Effect.fn("test.mark_runtime")(function* (file: string) {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const dir = path.dirname(file);
+  for (const marker of [".install-complete", ".convene-install-complete"]) {
+    yield* fs.writeFileString(path.join(dir, marker), path.basename(dir));
+  }
+});
+
 // regression: #34502 a remote update never replaces the launcher, so an installed one stays protocol 3
 it.effect.each([
   { protocol: 3, launcherHome: "service spelling" },
@@ -82,6 +91,7 @@ it.effect.each([
         const file = exe(version);
         yield* fs.makeDirectory(path.dirname(file), { recursive: true });
         yield* fs.writeFileString(file, `#!/bin/sh\necho '${version}'\n`, { mode: 0o755 });
+        yield* markRuntime(file);
       }
       yield* fs.makeDirectory(path.dirname(installed), { recursive: true });
       yield* fs.symlink(exe("1.0.0"), installed);
@@ -262,6 +272,7 @@ it.layer(NodeServices.layer)("self-update launchers", (it) => {
         for (const file of [exe("1.0.0"), exe("1.5.0"), exe("2.0.0")]) {
           yield* fs.makeDirectory(path.dirname(file), { recursive: true });
           yield* fs.writeFileString(file, "");
+          yield* markRuntime(file);
         }
         yield* fs.makeDirectory(path.dirname(installed), { recursive: true });
         yield* fs.writeFileString(installed, posixLauncherScript(exe("1.5.0")), { mode: 0o755 });
@@ -295,6 +306,7 @@ it.layer(NodeServices.layer)("self-update launchers", (it) => {
         const file = exe(home, version);
         yield* fs.makeDirectory(path.dirname(file), { recursive: true });
         yield* fs.writeFileString(file, "");
+        yield* markRuntime(file);
       }
       yield* Effect.promise(() => NodeFSP.symlink(home, alias, "junction"));
       const shim = path.join(root, "t3.cmd");
@@ -323,6 +335,7 @@ it.layer(NodeServices.layer)("self-update launchers", (it) => {
       for (const file of [exe("1.0.0"), exe("2.0.0")]) {
         yield* fs.makeDirectory(path.dirname(file), { recursive: true });
         yield* fs.writeFileString(file, "");
+        yield* markRuntime(file);
       }
       yield* fs.makeDirectory(path.dirname(shim), { recursive: true });
       yield* fs.writeFileString(shim, `@echo off\r\n"${exe("1.0.0")}" %*`);
@@ -356,6 +369,14 @@ it.layer(NodeServices.layer)("self-update launchers", (it) => {
       }
       yield* fs.makeDirectory(path.dirname(onPath), { recursive: true });
       yield* fs.symlink(foreign, onPath);
+      const legacy = path.join(baseDir, "runtime/versions/1.0.0/t3");
+      const recorded = path.join(root, "custom/t3");
+      yield* fs.makeDirectory(path.dirname(legacy));
+      yield* fs.writeFileString(legacy, "upstream");
+      yield* fs.writeFileString(path.join(path.dirname(legacy), ".install-complete"), "1.0.0");
+      yield* fs.makeDirectory(path.dirname(recorded));
+      yield* fs.writeFileString(recorded, posixLauncherScript(legacy));
+      yield* fs.writeFileString(path.join(baseDir, "runtime/launchers"), recorded);
 
       yield* ServiceLauncherClient.repointLaunchers({ baseDir, targetVersion: "2.0.0" }).pipe(
         Effect.provideService(HostProcess.Environment, {
@@ -366,6 +387,7 @@ it.layer(NodeServices.layer)("self-update launchers", (it) => {
 
       assert.equal(yield* fs.readFileString(installed), "user-owned file");
       assert.equal(yield* fs.readLink(onPath), foreign);
+      assert.equal(yield* fs.readFileString(recorded), posixLauncherScript(legacy));
     }).pipe(Effect.provideService(HostProcess.Platform, "linux")),
   );
 });

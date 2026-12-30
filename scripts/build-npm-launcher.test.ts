@@ -51,6 +51,7 @@ const serveFakeRelease = Effect.fn("test.serveFakeRelease")(function* (
   root: string,
   executable = `#!/bin/sh
 if [ -n "$T3CODE_TEST_CALLS" ]; then echo "$*|$T3CODE_NPM_LAUNCHER_PATH" >> "$T3CODE_TEST_CALLS"; fi
+if [ "$1" = "--version" ] && [ -z "$T3CODE_NPM_LAUNCHER_PATH" ] && [ "$FORCE_COLOR" = 1 ]; then exit 9; fi
 if [ "$1" = "--version" ]; then echo "${VERSION}"; exit 0; fi
 echo "stub $* launcher=$T3CODE_NPM_LAUNCHER_PATH"
 exit 7
@@ -80,9 +81,9 @@ exit 7
     const failure = failures.shift();
     if (failure !== undefined) {
       response.writeHead(failure).end("upstream timed out");
-    } else if (request.url === `/v${VERSION}/SHA256SUMS`) {
+    } else if (request.url === `/v${VERSION}/SHA256SUMS?sig=test%2Fkey`) {
       response.end(`${checksum}  ${archiveName}\n`);
-    } else if (request.url === `/v${VERSION}/${archiveName}`) {
+    } else if (request.url === `/v${VERSION}/${archiveName}?sig=test%2Fkey`) {
       response.writeHead(200, { "Content-Length": archive.length }).end(archive);
     } else {
       response.writeHead(404).end();
@@ -154,10 +155,26 @@ it.layer(NodeServices.layer)("build-npm-launcher", (it) => {
         const env = {
           PATH: (yield* HostProcess.Environment).PATH,
           T3CODE_HOME: home,
+          FORCE_COLOR: "1",
           T3CODE_TEST_CALLS: path.join(root, "calls"),
-          T3CODE_RELEASE_BASE_URL: release.baseUrl,
+          T3CODE_RELEASE_BASE_URL: `${release.baseUrl}/?sig=test%2Fkey`,
         };
         const launcher = path.join(packageDir, "bin/t3.mjs");
+        const legacyDir = path.join(root, "legacy/runtime/versions", VERSION);
+        yield* fs.makeDirectory(legacyDir, { recursive: true });
+        yield* fs.writeFileString(path.join(legacyDir, "t3"), "upstream");
+        for (const legacyMarker of [false, true]) {
+          if (legacyMarker)
+            yield* fs.writeFileString(path.join(legacyDir, ".install-complete"), VERSION);
+          const refused = yield* run(process.execPath, [launcher, "--version"], {
+            cwd: root,
+            env: { ...env, T3CODE_HOME: path.join(root, "legacy") },
+          });
+          assert.equal(refused.exitCode, 1);
+          assert.include(refused.stderr, "separate T3CODE_HOME");
+          assert.equal(yield* fs.readFileString(path.join(legacyDir, "t3")), "upstream");
+          assert.deepStrictEqual(release.requests, []);
+        }
         const first = yield* run(process.execPath, [launcher, "serve", "a b"], {
           cwd: root,
           env,
@@ -169,6 +186,10 @@ it.layer(NodeServices.layer)("build-npm-launcher", (it) => {
           ["--version|", `serve a b|${launcher}`],
         );
         const versionDir = path.join(home, "runtime/versions", VERSION);
+        assert.equal(
+          (yield* fs.readFileString(path.join(versionDir, ".convene-install-complete"))).trim(),
+          VERSION,
+        );
         assert.equal(
           (yield* fs.readFileString(path.join(versionDir, ".install-complete"))).trim(),
           VERSION,
@@ -185,17 +206,32 @@ it.layer(NodeServices.layer)("build-npm-launcher", (it) => {
         assert.equal(release.requests.length, requestsAfterFirst);
         assert.deepStrictEqual(
           (yield* fs.readFileString(env.T3CODE_TEST_CALLS)).trim().split("\n"),
-          ["--version|", `serve a b|${launcher}`, `--version|${launcher}`],
+          ["--version|", `serve a b|${launcher}`, "--version|", `--version|${launcher}`],
         );
 
-        yield* fs.writeFileString(path.join(versionDir, "t3"), "#!/t3-test-missing-loader\n");
+        const entry = path.join(versionDir, "t3");
+        const outside = path.join(root, "outside");
+        yield* fs.rename(entry, outside);
+        yield* fs.symlink(outside, entry);
+        const before = yield* fs.readFileString(env.T3CODE_TEST_CALLS);
+        const linked = yield* run(process.execPath, [launcher, "serve"], { cwd: root, env });
+        assert.equal(linked.exitCode, 1);
+        assert.equal(yield* fs.readFileString(env.T3CODE_TEST_CALLS), before);
+        yield* fs.remove(entry);
+        yield* fs.rename(outside, entry);
+        for (const script of ["echo 1.2.2", "echo 1.2.3; exit 7"]) {
+          yield* fs.writeFileString(entry, `#!/bin/sh\n${script}\n`);
+          const wrong = yield* run(process.execPath, [launcher, "serve"], { cwd: root, env });
+          assert.equal(wrong.exitCode, 1);
+        }
+        yield* fs.writeFileString(entry, "#!/t3-test-missing-loader\n");
         for (const _attempt of [1, 2]) {
           const cached = yield* run(process.execPath, [launcher, "serve"], { cwd: root, env });
           assert.equal(cached.exitCode, 1, cached.stderr);
           assert.include(cached.stderr, "could not run");
           assert.equal(release.requests.length, requestsAfterFirst);
           assert.equal(
-            yield* fs.readFileString(path.join(versionDir, ".install-complete")),
+            yield* fs.readFileString(path.join(versionDir, ".convene-install-complete")),
             `${VERSION}\n`,
           );
         }
@@ -203,7 +239,7 @@ it.layer(NodeServices.layer)("build-npm-launcher", (it) => {
         const ipcServer = path.join(home, "runtime/versions", VERSION, "t3");
         yield* fs.writeFileString(
           ipcServer,
-          `#!${process.execPath}\nprocess.on("SIGTERM", () => process.exit(23));\nprocess.on("message", (m) => process.send({ reply: m }));\nprocess.send({ args: process.argv.slice(2) });\n`,
+          `#!${process.execPath}\nif (process.argv[2] === "--version") { console.log("${VERSION}"); process.exit(0); }\nprocess.on("SIGTERM", () => process.exit(23));\nprocess.on("message", (m) => process.send({ reply: m }));\nprocess.send({ args: process.argv.slice(2) });\n`,
         );
         const legacy = NodeChildProcess.fork(
           path.join(packageDir, "dist/bin.mjs"),
@@ -240,11 +276,16 @@ it.layer(NodeServices.layer)("build-npm-launcher", (it) => {
         const staleDir = path.join(staleHome, "runtime/versions", VERSION);
         const peerDir = path.join(root, "peer-runtime");
         yield* fs.makeDirectory(staleDir, { recursive: true });
+        yield* fs.writeFileString(path.join(staleDir, ".convene-install-complete"), VERSION);
         yield* fs.writeFileString(path.join(staleDir, "t3"), "");
         yield* fs.makeDirectory(peerDir);
-        yield* fs.writeFileString(path.join(peerDir, "t3"), '#!/bin/sh\necho "peer $*"\nexit 7\n');
+        yield* fs.writeFileString(
+          path.join(peerDir, "t3"),
+          `#!/bin/sh\nif [ "$1" = "--version" ]; then echo ${VERSION}; exit 0; fi\necho "peer $*"\nexit 7\n`,
+        );
         yield* fs.chmod(path.join(peerDir, "t3"), 0o755);
-        yield* fs.writeFileString(path.join(peerDir, ".install-complete"), `${VERSION}\n`);
+        yield* fs.writeFileString(path.join(peerDir, ".install-complete"), VERSION);
+        yield* fs.writeFileString(path.join(peerDir, ".convene-install-complete"), `${VERSION}\n`);
         yield* fs.writeFileString(path.join(peerDir, "sidecar"), "peer sidecar");
         const peerChecks = path.join(root, "peer-checks.txt");
         // The peer publishes after the launcher's rename fails and it reads the marker.
@@ -289,7 +330,7 @@ fs.readFileSync = (file, ...rest) => {
   try {
     return readFileSync(file, ...rest);
   } finally {
-    if (checking && file === dir + "/.install-complete") {
+    if (checking && file === dir + "/.convene-install-complete") {
       checking = false;
       rmSync(dir, { recursive: true });
       renameSync(${JSON.stringify(peerDir)}, dir);
@@ -300,15 +341,14 @@ fs.readFileSync = (file, ...rest) => {
 };
 `,
         );
-        const recovered = yield* run(
-          process.execPath,
-          ["--import", peerHook, launcher, "--version"],
-          { cwd: root, env: { ...env, T3CODE_HOME: staleHome } },
-        );
+        const recovered = yield* run(process.execPath, ["--import", peerHook, launcher, "serve"], {
+          cwd: root,
+          env: { ...env, T3CODE_HOME: staleHome },
+        });
         const checks = (yield* fs.readFileString(peerChecks)).trim().split("\n");
         assert.isAtLeast(checks.length, 2);
-        assert.deepStrictEqual([...new Set(checks)], ["7|peer --version|peer sidecar"]);
-        assert.equal(recovered.stdout.trim(), "peer --version", recovered.stderr);
+        assert.deepStrictEqual([...new Set(checks)], [`0|${VERSION}|peer sidecar`]);
+        assert.equal(recovered.stdout.trim(), "peer serve", recovered.stderr);
         assert.equal(recovered.exitCode, 7);
         assert.deepStrictEqual(yield* fs.readDirectory(path.join(staleHome, "runtime/versions")), [
           VERSION,
@@ -319,6 +359,7 @@ fs.readFileSync = (file, ...rest) => {
         const staleOnlyHome = path.join(root, "stale-only-home");
         const staleOnlyDir = path.join(staleOnlyHome, "runtime/versions", VERSION);
         yield* fs.makeDirectory(staleOnlyDir, { recursive: true });
+        yield* fs.writeFileString(path.join(staleOnlyDir, ".convene-install-complete"), VERSION);
         yield* fs.writeFileString(path.join(staleOnlyDir, "t3"), "incomplete");
         yield* fs.makeDirectory(`${staleOnlyDir}.lock`);
         const locked = yield* run(process.execPath, [launcher, "--version"], {

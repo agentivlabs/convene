@@ -7,7 +7,11 @@ import * as Path from "effect/Path";
 
 import packageJson from "../../package.json" with { type: "json" };
 import { posixLauncherScript } from "../cloud/pinnedRuntime.ts";
-import { resolveRootCliCommand, resolveServerInstallation } from "./invocation.ts";
+import {
+  resolveHostCliCommand,
+  resolveRootCliCommand,
+  resolveServerInstallation,
+} from "./invocation.ts";
 
 it.layer(NodeServices.layer)("root CLI commands", (it) => {
   const rootCommand = (input: {
@@ -38,18 +42,50 @@ it.layer(NodeServices.layer)("root CLI commands", (it) => {
     Effect.gen(function* () {
       const npx = "/home/theo/.npm/_npx/abc/node_modules/t3/dist/bin.mjs";
       expect(yield* rootCommand({ node: "/usr/bin/node", entry: npx })).toBe(
-        "sudo npx t3 browser setup",
+        `sudo /usr/bin/node ${npx} browser setup`,
       );
       expect(
         yield* rootCommand({ node: "/home/theo/.nvm/versions/node/v24/bin/node", entry: npx }),
-      ).toBe('sudo env "PATH=$PATH" npx t3 browser setup');
+      ).toBe(
+        `sudo env "PATH=$PATH" /home/theo/.nvm/versions/node/v24/bin/node ${npx} browser setup`,
+      );
       expect(
         yield* rootCommand({
           node: "/home/theo/.local/node/bin/node",
           entry: "/home/theo/.local/lib/node_modules/t3/dist/bin.mjs",
           path: yield* pathWithT3,
         }),
-      ).toBe('sudo env "PATH=$PATH" t3 browser setup');
+      ).toBe(
+        'sudo env "PATH=$PATH" /home/theo/.local/node/bin/node /home/theo/.local/lib/node_modules/t3/dist/bin.mjs browser setup',
+      );
+      expect(
+        yield* rootCommand({
+          node: "/usr/bin/node",
+          entry: "/trusted checkout/apps/server/dist/bin.mjs",
+          path: yield* pathWithT3,
+        }),
+      ).toBe("sudo /usr/bin/node '/trusted checkout/apps/server/dist/bin.mjs' browser setup");
+    }),
+  );
+
+  it.effect("quotes the running Windows executable even when a t3.cmd is on PATH", () =>
+    Effect.gen(function* () {
+      const path = yield* Path.Path;
+      const fs = yield* FileSystem.FileSystem;
+      const bin = yield* fs.makeTempDirectoryScoped();
+      yield* fs.writeFileString(path.join(bin, "t3.cmd"), "@echo off", { mode: 0o755 });
+      const { command } = yield* resolveHostCliCommand("update", [
+        "--base-dir",
+        "D:/my $home",
+      ]).pipe(
+        Effect.provideService(HostProcess.ExecutablePath, "C:/Program Files/Convene/t3.exe"),
+        Effect.provideService(HostProcess.IsExecutable, true),
+        Effect.provideService(HostProcess.Platform, "win32"),
+        Effect.provideService(HostProcess.Environment, { PATH: bin }),
+      );
+      expect(command).toBe(
+        '& "C:/Program Files/Convene/t3.exe" update "--base-dir" "D:/my `$home"',
+      );
     }),
   );
 
@@ -69,17 +105,19 @@ it.layer(NodeServices.layer)("root CLI commands", (it) => {
 
       expect(yield* rootCommand(desktop)).toBe(`sudo '${shim}' browser setup`);
 
+      expect(
+        yield* rootCommand({ ...desktop, node: "/usr/bin/node", entry: "/convene/dist/bin.mjs" }),
+      ).toBe("sudo /usr/bin/node /convene/dist/bin.mjs browser setup");
+
       // An unrelated `t3` on PATH, such as an older npm global, is another install's CLI.
       expect(yield* rootCommand({ ...desktop, path: yield* pathWithT3 })).toBe(
         `sudo '${shim}' browser setup`,
       );
 
-      // The link the app installs onto PATH leads to its own launcher, so plain `t3` is right.
+      // Even when linked on PATH, the explicit desktop shim works through sudo.
       const linked = yield* fs.makeTempDirectoryScoped();
       yield* fs.symlink(shim, path.join(linked, "t3"));
-      expect(yield* rootCommand({ ...desktop, path: linked })).toBe(
-        'sudo env "PATH=$PATH" t3 browser setup',
-      );
+      expect(yield* rootCommand({ ...desktop, path: linked })).toBe(`sudo '${shim}' browser setup`);
 
       expect(
         yield* rootCommand({
@@ -99,7 +137,7 @@ it.layer(NodeServices.layer)("root CLI commands", (it) => {
         }),
       ).toBe("sudo /opt/t3/t3 browser setup");
 
-      // A global npm launcher runs the downloaded executable; PATH's `t3` is that launcher.
+      // Even a same-version npm launcher can be inherited from upstream.
       const prefix = path.join(home, "npm");
       const npmLauncher = path.join(prefix, "lib/node_modules/t3/bin/t3.mjs");
       yield* fs.makeDirectory(path.dirname(npmLauncher), { recursive: true });
@@ -118,11 +156,11 @@ it.layer(NodeServices.layer)("root CLI commands", (it) => {
           path: path.join(prefix, "bin"),
           env: { T3CODE_NPM_LAUNCHER_PATH: npmLauncher },
         }),
-      ).toBe('sudo env "PATH=$PATH" t3 browser setup');
+      ).toBe("sudo /home/theo/.t3/runtime/versions/1.0.0/t3 browser setup");
 
       expect(
         yield* rootCommand({ ...desktop, env: { T3CODE_CLI_PATH: path.join(home, "gone") } }),
-      ).toBe('sudo env "PATH=$PATH" t3 browser setup');
+      ).toBe(`sudo env "PATH=$PATH" ${desktop.node} ${desktop.entry} browser setup`);
     }),
   );
 });

@@ -3917,12 +3917,12 @@
     " on this machine."
   ],
   "a15257510a1a91f5": "You are up to date.",
-  "9b6270295aed9be3": [
+  "a4d04e969aab83b2": [
     "Version ",
     [
       "version"
     ],
-    " is available."
+    " was published. This host checks for a matching build when you update."
   ],
   "4a5322248e3eb6a1": "Update required",
   "df0efc81cb7bcfa1": [
@@ -5365,12 +5365,11 @@
     " config folder this account is signed in with."
   ],
   "5b811fe10c8da6b8": "Not available yet",
-  "fc230b458d2e6847": [
-    "No ",
+  "e6cd78756e40a1a3": [
+    "No matching Convene release has been published. Build from source at ",
     [
-      "channel"
-    ],
-    " release was found."
+      "url"
+    ]
   ],
   "eef2e73fa6620cea": "pinned by the markdown fork",
   "5da8957fc626070a": [
@@ -13625,12 +13624,11 @@
   "9e0bfb0117e752dd": "The environment URL is invalid.",
   "78b74c9039fcde9a": "Only saved bearer environments can be edited.",
   "3aebd53b885b54da": "The saved bearer credential is unavailable.",
-  "b621c5f18bf15dbe": [
-    "Update Convene on ",
+  "39ab08158617a464": [
+    "Build Convene from source at ",
     [
-      "host"
-    ],
-    " manually; it cannot update itself."
+      "url"
+    ]
   ],
   "eb5348123c451d7e": [
     [
@@ -21018,14 +21016,6 @@
       "version"
     ],
     ". The server will restart and reconnect. Running threads may be interrupted."
-  ],
-  "cc6d88f9820517a8": "Update the desktop app on this machine.",
-  "41b67c1c5549c994": [
-    "Update and restart ",
-    [
-      "product"
-    ],
-    " on this machine."
   ],
   "3ca016f9b59fd6a9": "Provider status refreshed.",
   "765b349b61bb515d": "This environment is no longer saved on this device.",

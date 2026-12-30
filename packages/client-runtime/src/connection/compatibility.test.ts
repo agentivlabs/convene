@@ -53,17 +53,32 @@ describe("orchestration protocol compatibility", () => {
       orchestrationProtocolCompatibilityError({ ...older, capabilities });
 
     expect(
-      withCapabilities({ repositoryIdentity: true, serverSelfUpdate: "boot-service" }),
+      withCapabilities({
+        repositoryIdentity: true,
+        conveneReleases: true,
+        serverSelfUpdate: "boot-service",
+      }),
     ).toMatchObject({ serverUpdateRequired: true });
+    expect(
+      withCapabilities({ repositoryIdentity: true, serverSelfUpdate: "boot-service" }),
+    ).not.toHaveProperty("serverUpdateRequired");
+    expect(withCapabilities({ repositoryIdentity: true })?.message).toContain(
+      "https://github.com/agentivlabs/convene#from-source",
+    );
     expect(withCapabilities({ repositoryIdentity: true })).not.toHaveProperty(
       "serverUpdateRequired",
     );
     expect(
-      withCapabilities({ repositoryIdentity: true, serverSelfUpdate: "desktop-managed" }),
+      withCapabilities({
+        repositoryIdentity: true,
+        conveneReleases: true,
+        serverSelfUpdate: "desktop-managed",
+      }),
     ).not.toHaveProperty("serverUpdateRequired");
     expect(
       withCapabilities({
         repositoryIdentity: true,
+        conveneReleases: true,
         serverSelfUpdate: "desktop-managed",
         desktopAppUpdate: true,
       }),

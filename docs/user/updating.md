@@ -1,42 +1,22 @@
-# Updating T3 Code
+# Updating Convene
 
-T3 Code clients and servers can run on different machines and must share a compatible orchestration protocol. When a server or provider is behind, the sidebar update button and **Settings → Environments** handle updates.
+No Convene release has been published yet. To update a source build, update your checkout, [rebuild from source](https://github.com/agentivlabs/convene#from-source), then restart `node apps/server/dist/bin.mjs serve` with the same flags and data directory. The npm package named `t3` belongs to upstream T3 Code.
 
-## Update everything at once
+Binary updates require a matching [Convene release](https://github.com/agentivlabs/convene/releases) or an explicitly configured mirror. A track switch is blocked if the target release’s database compatibility cannot be verified.
 
-The desktop app and servers running as a T3 Code background service download updates for their current track in advance. Preparing an update leaves the app and server running. Choose when to install it, since restarting can interrupt work. Nightly builds can download several times a day.
+## Update connected servers
 
-Click the **Update** button at the bottom of the sidebar (web or desktop) to update outdated providers, behind servers, and the desktop app in one step.
+The sidebar’s **Update** action can update eligible servers and providers together. Review the machines listed before confirming. Restarting a server can interrupt active work. Hosts that do not identify Convene as their release source require a manual update.
 
-- Hover to preview what will update; click while running to view per-machine progress or retry failures.
-- Confirmation dialogs show which machines are skipped (offline or manual-only) and how many active threads will pause/resume.
-- Choose **Later** on the desktop restart countdown to restart when ready.
-
-## Switch between Stable and Nightly
-
-In the desktop app, change **Settings → About → Update track** to switch connected machines together.
-
-- Moving a background service to an older Stable release requires running `t3 update --channel stable --allow-downgrade` on that host.
-- A switch is blocked if the machine's database has schema changes the target track doesn't support yet. macOS desktop apps must switch on that Mac.
+For a Convene background service, choose **Update server** in **Settings → Environments** once the target release is available. For an installed binary, use that Convene executable with `update <version>` on the host. Keep the same `--base-dir` and use `service restart` with that executable if you deferred the restart. Check which executable you are running if T3 Code is also installed.
 
 ## Continue threads after restarts
 
-**Settings → Maintenance → Continue threads after restarts** is enabled by default. After an update, crash, or reboot (once T3 Code starts again), supported active threads automatically resume—and threads waiting on subagents or monitors are woken and notified that background work stopped.
+**Settings → Maintenance → Continue threads after restarts** is enabled by default. After an update, crash, or reboot (once Convene starts again), supported active threads automatically resume—and threads waiting on subagents or monitors are woken and notified that background work stopped.
 
 - Threads waiting for your approval/answer/secret—or archived, snoozed, or settled—are not auto-resumed.
 - After 3 consecutive crash recoveries of an unfinished turn, the thread waits for your next message.
 - Updating from V1? Read [Threads from older T3 Code versions](./thread-migration.md).
-
-## Update a connected server manually
-
-| Situation                           | Action                                                                                                |
-| ----------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| Background service / desktop server | Click **Update server** in **Settings → Environments** (desktop hosts relaunch automatically).        |
-| Installed `t3` CLI                  | Run `t3 update <version>` on the host (then `t3 service restart` if you declined the restart prompt). |
-| `npx` server                        | Stop the server and relaunch with `npx t3@<version>` and your usual flags.                            |
-| Package manager (Nix, AUR)          | Update via your package manager.                                                                      |
-
-Each server checks npm/Homebrew/pnpm using its own local registry and proxy settings.
 
 ## Update providers
 
@@ -46,12 +26,9 @@ Turn on **Automatically update provider CLIs** in **Settings → Providers → A
 
 ## Mobile updates
 
-- Update connected environments and providers from **Settings → Environments** on mobile.
-- Update the mobile app via the App Store or Google Play (background over-the-air updates apply on next app switch and preserve drafts/queued messages).
+In a mobile browser, reload the workspace after updating the server.
 
 ## Troubleshooting
 
 - **Version mismatch**: Update whichever side (app or server) the connection notice names.
 - **Failed update**: Retry once; confirm you updated the host machine (not just the client) and that only one server owns the T3 home directory.
-- **macOS Alpha → Beta**: Open `/Applications/T3 Code (Beta).app` manually and re-pin it to the Dock.
-- **Desktop won't start?** If the recovery window reports an incompatible migration history, use the build that last wrote to the database or install a compatible update. Select **Update** if available or **Copy details** for a bug report.

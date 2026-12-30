@@ -184,12 +184,16 @@ export function useUpdateEverything(
       }));
       const providerMachineIds = providers.machines.map(({ environmentId }) => environmentId);
       const providerMachineIdSet = new Set(providerMachineIds);
-      const stageableServers = servers.filter(
-        (server) =>
+      const stageableServers = servers.filter((server) => {
+        const capabilities = machines.find(
+          (machine) => machine.environmentId === server.environmentId,
+        )?.serverConfig?.environment.capabilities;
+        return (
           providerMachineIdSet.has(server.environmentId) &&
-          machines.find((machine) => machine.environmentId === server.environmentId)?.serverConfig
-            ?.environment.capabilities.serverUpdateStaging === true,
-      );
+          capabilities?.conveneReleases === true &&
+          capabilities.serverUpdateStaging === true
+        );
+      });
       const providerResults = new Map<
         UpdateRunMachine["environmentId"],
         { outcomes: ProviderUpdateRunOutcome[]; failure: string | null }

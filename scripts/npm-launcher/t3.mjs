@@ -10,6 +10,7 @@ const { version } = JSON.parse(
   fs.readFileSync(path.join(import.meta.dirname, "../package.json"), "utf8"),
 );
 
+const source = "Build from source at https://github.com/agentivlabs/convene#from-source";
 const SUPPORTED = ["darwin-arm64", "linux-arm64", "linux-x64", "win32-arm64", "win32-x64"];
 // Well inside launchd's 20 s ExitTimeOut, which SIGKILLs only the launcher and orphans the runtime.
 const TERMINATE_GRACE_MS = 5_000;
@@ -32,16 +33,14 @@ async function get(url) {
       if (attempt === 4 || !isTransient(response.status)) break;
       await response.body?.cancel();
     } catch (error) {
-      if (attempt === 4) throw error;
+      if (attempt === 4) throw new Error("Release download failed.", { cause: error });
     }
     await new Promise((resolve) => setTimeout(resolve, 500 * 2 ** (attempt - 1)));
   }
   if (response.status === 404) {
-    throw new Error(
-      `${url} does not exist yet. If ${version} was just released, try again in a few minutes.`,
-    );
+    throw new Error(`No matching Convene release has been published for ${version}. ${source}`);
   }
-  if (!response.ok) throw new Error(`GET ${url} returned HTTP ${response.status}`);
+  if (!response.ok) throw new Error(`Release download returned HTTP ${response.status}`);
   return response;
 }
 
@@ -64,7 +63,7 @@ async function download(url, file) {
         shown = step;
         const percent = total ? ` ${step}%` : "";
         process.stderr.write(
-          `\r\x1b[2Kt3: downloading T3 Code ${version}${percent} (${(received / 1048576).toFixed(1)} MB)`,
+          `\r\x1b[2Kt3: downloading Convene ${version}${percent} (${(received / 1048576).toFixed(1)} MB)`,
         );
       }
     }
@@ -79,10 +78,16 @@ const executable = (dir) => path.join(dir, process.platform === "win32" ? "t3.ex
 
 async function install(dir, key) {
   const archive = `t3-${version}-${key}.${process.platform === "win32" ? "zip" : "tar.gz"}`;
-  const base = (
-    process.env.T3CODE_RELEASE_BASE_URL || "https://github.com/pingdotgg/t3code/releases/download"
-  ).replace(/\/+$/, "");
-  const sums = await (await get(`${base}/v${version}/SHA256SUMS`)).text();
+  const base = new URL(
+    process.env.T3CODE_RELEASE_BASE_URL?.trim() ||
+      "https://github.com/agentivlabs/convene/releases/download",
+  );
+  const asset = (name) => {
+    const url = new URL(base);
+    url.pathname = `${url.pathname.replace(/\/+$/, "")}/v${version}/${name}`;
+    return url;
+  };
+  const sums = await (await get(asset("SHA256SUMS"))).text();
   const expected = /^([0-9a-f]{64})\s+\*?(.+)$/im;
   const line = sums
     .split(/\r?\n/)
@@ -95,7 +100,7 @@ async function install(dir, key) {
   const staging = fs.mkdtempSync(`${dir}.staging-`);
   try {
     const file = path.join(staging, archive);
-    if ((await download(`${base}/v${version}/${archive}`, file)) !== line[1].toLowerCase()) {
+    if ((await download(asset(archive), file)) !== line[1].toLowerCase()) {
       throw new Error(`checksum mismatch for ${archive}`);
     }
     // Windows' own tar.exe reads zip; a Git-for-Windows tar on PATH cannot.
@@ -106,46 +111,78 @@ async function install(dir, key) {
     });
     if (extract.status !== 0) throw new Error(`could not extract ${archive}`);
     fs.rmSync(file);
-    const validate = spawnSync(executable(staging), ["--version"], {
-      stdio: ["ignore", "ignore", "pipe"],
-      encoding: "utf8",
-      timeout: 30_000,
-      killSignal: "SIGKILL",
-    });
-    if (validate.status !== 0) {
-      throw executableError(
-        key,
-        validate.error?.message ||
-          validate.stderr?.trim() ||
-          `--version exited with ${validate.signal || validate.status}`,
-      );
-    }
+    validateExecutable(staging, key);
+    fs.writeFileSync(path.join(staging, ".convene-install-complete"), `${version}\n`);
     fs.writeFileSync(path.join(staging, ".install-complete"), `${version}\n`);
-    publish(staging, dir);
+    return publish(staging, dir);
   } finally {
     fs.rmSync(staging, { recursive: true, force: true });
   }
 }
 
-const isComplete = (dir) => {
-  try {
-    return (
-      fs.readFileSync(path.join(dir, ".install-complete"), "utf8").trim() === version &&
-      fs.statSync(executable(dir)).isFile()
+function assertExecutable(dir) {
+  if (!fs.lstatSync(executable(dir), { throwIfNoEntry: false })?.isFile()) {
+    throw new Error("Convene requires a regular executable file.");
+  }
+}
+
+function validateExecutable(dir, key) {
+  assertExecutable(dir);
+  const validate = spawnSync(executable(dir), ["--version"], {
+    stdio: ["ignore", "pipe", "pipe"],
+    encoding: "utf8",
+    env: { ...process.env, FORCE_COLOR: "0" },
+    timeout: 30_000,
+    killSignal: "SIGKILL",
+  });
+  if (validate.status !== 0) {
+    throw executableError(
+      key,
+      validate.error?.message ||
+        validate.stderr?.trim() ||
+        `--version exited with ${validate.signal || validate.status}`,
     );
+  }
+  if (![version, `v${version}`, `t3 v${version}`].includes(validate.stdout.trim())) {
+    throw new Error("Convene executable version mismatch.");
+  }
+}
+
+const markerMatches = (dir, marker) => {
+  try {
+    return fs.readFileSync(path.join(dir, marker), "utf8").trim() === version;
   } catch {
     return false;
   }
 };
 
+const isComplete = (dir) =>
+  markerMatches(dir, ".convene-install-complete") &&
+  markerMatches(dir, ".install-complete") &&
+  fs.lstatSync(executable(dir), { throwIfNoEntry: false }) !== undefined;
+
+function refuseForeignRuntime(dir) {
+  if (
+    fs.existsSync(dir) &&
+    (!markerMatches(dir, ".convene-install-complete") ||
+      (fs.existsSync(path.join(dir, ".install-complete")) &&
+        !markerMatches(dir, ".install-complete")))
+  ) {
+    throw new Error(
+      "Another installation uses this runtime directory. Use a separate T3CODE_HOME for Convene.",
+    );
+  }
+}
+
 /** Preserve concurrently published complete installs; replace only incomplete folders. */
 function publish(staging, dir) {
   try {
     fs.renameSync(staging, dir);
-    return;
+    return true;
   } catch (error) {
-    if (isComplete(dir)) return;
+    if (isComplete(dir)) return false;
     if (!fs.existsSync(dir)) throw error;
+    refuseForeignRuntime(dir);
   }
   const lock = `${dir}.lock`;
   try {
@@ -160,18 +197,32 @@ function publish(staging, dir) {
   const stale = `${staging}.stale`;
   try {
     // A peer may have published between our marker check and taking the lock.
-    if (isComplete(dir)) return;
+    if (isComplete(dir)) return false;
+    refuseForeignRuntime(dir);
     // Move it aside rather than deleting in place: once the folder is empty, a
     // peer's first rename can land in it.
     fs.renameSync(dir, stale);
     try {
-      fs.renameSync(staging, dir);
+      refuseForeignRuntime(stale);
     } catch (error) {
-      if (!isComplete(dir)) throw error;
+      fs.renameSync(stale, dir);
+      throw error;
+    }
+    if (isComplete(stale)) {
+      fs.renameSync(stale, dir);
+      return false;
+    }
+    fs.rmSync(stale, { recursive: true, force: true });
+    try {
+      fs.renameSync(staging, dir);
+      return true;
+    } catch (error) {
+      if (isComplete(dir)) return false;
+      refuseForeignRuntime(dir);
+      throw error;
     }
   } finally {
     fs.rmSync(lock, { recursive: true, force: true });
-    fs.rmSync(stale, { recursive: true, force: true });
   }
 }
 
@@ -179,12 +230,22 @@ async function main() {
   const key = `${process.platform}-${process.arch}`;
   if (!SUPPORTED.includes(key)) {
     throw new Error(
-      `no T3 Code CLI build is available for ${key} (supported: ${SUPPORTED.join(", ")}).\n` +
-        "The desktop app is at https://github.com/pingdotgg/t3code/releases",
+      `no Convene CLI build is available for ${key} (supported: ${SUPPORTED.join(", ")}).\n` +
+        source,
     );
   }
+  if (!/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/.test(version)) {
+    throw new Error("Invalid Convene version.");
+  }
   const dir = path.join(t3Home(), "runtime", "versions", version);
-  if (!isComplete(dir)) await install(dir, key);
+  let published = false;
+  if (!isComplete(dir)) {
+    refuseForeignRuntime(dir);
+    published = await install(dir, key);
+  }
+  // Only our own staged executable has already passed --version.
+  if (!published) validateExecutable(dir, key);
+  assertExecutable(dir);
 
   // Service IPC and signals must reach the child; terminal Ctrl-C already does, so do not forward SIGINT twice.
   const ipc = process.send !== undefined;
@@ -237,7 +298,7 @@ function killTree(child) {
 
 function executableError(key, detail) {
   return new Error(
-    `could not run T3 Code ${version} for ${key}: ${detail}` +
+    `could not run Convene ${version} for ${key}: ${detail}` +
       (process.platform === "linux"
         ? "\nThe Linux release requires glibc; musl-based systems such as Alpine are not supported. Use a glibc-based Linux environment."
         : ""),

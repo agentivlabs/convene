@@ -2,6 +2,7 @@ import {
   EnvironmentId,
   ORCHESTRATION_PROTOCOL_VERSION,
   ExecutionEnvironmentDescriptor,
+  ServerConfig,
   WS_METHODS,
 } from "@t3tools/contracts";
 import { describe, expect, it } from "@effect/vitest";
@@ -14,6 +15,7 @@ import * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientResponse from "effect/http/HttpClientResponse";
 import * as Socket from "effect/socket/Socket";
 
+import { makeDefaultServerConfig } from "../../testkit/FakeHost.ts";
 import { resolveDirectBearerWebSocketConnection } from "../authorization/remote.ts";
 import type { ConnectionCatalogEntry } from "./catalog.ts";
 import { orchestrationProtocolCompatibilityError } from "./compatibility.ts";
@@ -37,7 +39,11 @@ const descriptor = (protocol: number | undefined, serverVersion: string) =>
     platform: { os: "darwin", arch: "arm64" },
     serverVersion,
     ...(protocol === undefined ? {} : { orchestrationProtocolVersion: protocol }),
-    capabilities: { repositoryIdentity: true, serverSelfUpdate: "boot-service" },
+    capabilities: {
+      repositoryIdentity: true,
+      conveneReleases: true,
+      serverSelfUpdate: "boot-service",
+    },
   }) satisfies ExecutionEnvironmentDescriptor;
 
 const RpcRequest = Schema.TaggedStruct("Request", {
@@ -48,6 +54,7 @@ const RpcRequest = Schema.TaggedStruct("Request", {
 const isRpcRequest = Schema.is(RpcRequest);
 const decodeJson = Schema.decodeUnknownSync(Schema.fromJsonString(Schema.Unknown));
 const encodeJson = Schema.encodeUnknownSync(Schema.fromJsonString(Schema.Unknown));
+const encodeConfig = Schema.encodeSync(ServerConfig);
 const encodeDescriptor = Schema.encodeSync(Schema.fromJsonString(ExecutionEnvironmentDescriptor));
 
 type Listener = (event: { readonly type: string; readonly data?: unknown }) => void;
@@ -59,11 +66,18 @@ class OutdatedHostSocket {
   private readonly listeners = new Map<string, Set<Listener>>();
 
   readonly url: string;
+  private readonly environment: ExecutionEnvironmentDescriptor;
   private readonly onUpdate: () => void;
 
-  constructor(url: string, onUpdate: () => void, authorized = true) {
+  constructor(
+    url: string,
+    onUpdate: () => void,
+    environment: ExecutionEnvironmentDescriptor,
+    authorized = true,
+  ) {
     this.url = url;
     this.onUpdate = onUpdate;
+    this.environment = environment;
     queueMicrotask(() => {
       if (!authorized) {
         this.emit({ type: "error" });
@@ -102,8 +116,9 @@ class OutdatedHostSocket {
       );
       return;
     }
-    if (message.tag !== WS_METHODS.serverUpdateServer) return;
-    this.onUpdate();
+    const readConfig = message.tag === WS_METHODS.serverGetConfig;
+    if (!readConfig && message.tag !== WS_METHODS.serverUpdateServer) return;
+    if (!readConfig) this.onUpdate();
     queueMicrotask(() =>
       this.emit({
         type: "message",
@@ -112,7 +127,9 @@ class OutdatedHostSocket {
           requestId: message.id,
           exit: {
             _tag: "Success",
-            value: { targetVersion: "0.0.46", method: "boot-service", updateId: "update-1" },
+            value: readConfig
+              ? encodeConfig(makeDefaultServerConfig(this.environment))
+              : { targetVersion: "0.0.46", method: "boot-service", updateId: "update-1" },
           },
         }),
       }),
@@ -130,13 +147,20 @@ class OutdatedHostSocket {
 }
 
 describe("updateOutdatedHost", () => {
-  it.effect("updates a protocol-1 host over a bearer-authenticated socket", () =>
+  const cases = [
+    "matching",
+    "legacy",
+    "different host",
+    "different protocol",
+    "unauthorized",
+  ] as const;
+  it.effect.each(cases)("checks the bearer-authenticated socket (%s)", (scenario) =>
     Effect.gen(function* () {
       const blocked = orchestrationProtocolCompatibilityError(descriptor(undefined, "0.0.45"));
       expect(blocked).toMatchObject({ serverUpdateRequired: true });
 
       const sockets: Array<OutdatedHostSocket> = [];
-      let served: ExecutionEnvironmentDescriptor = descriptor(undefined, "0.0.45");
+      let served: ExecutionEnvironmentDescriptor = descriptor(1, "0.0.45");
       const socketConnection = yield* resolveDirectBearerWebSocketConnection({
         wsBaseUrl: TARGET.wsBaseUrl,
         bearerToken: "paired-token",
@@ -218,7 +242,20 @@ describe("updateOutdatedHost", () => {
                 () => {
                   served = descriptor(ORCHESTRATION_PROTOCOL_VERSION, "0.0.46");
                 },
-                authorized,
+                scenario === "legacy"
+                  ? {
+                      ...served,
+                      capabilities: {
+                        repositoryIdentity: true,
+                        serverSelfUpdate: "boot-service",
+                      },
+                    }
+                  : scenario === "different host"
+                    ? { ...served, environmentId: EnvironmentId.make("other") }
+                    : scenario === "different protocol"
+                      ? descriptor(2, served.serverVersion)
+                      : served,
+                authorized && scenario !== "unauthorized",
               );
               sockets.push(socket);
               return socket as unknown as globalThis.WebSocket;
@@ -228,10 +265,27 @@ describe("updateOutdatedHost", () => {
         Effect.result,
       );
 
-      expect(served.serverVersion).toBe("0.0.46");
+      expect(sockets[0]?.url).toContain("orchestrationProtocol=1");
+      if (scenario === "unauthorized") {
+        expect(result._tag).toBe("Failure");
+        if (result._tag === "Failure")
+          expect(String(result.failure)).not.toContain("Build Convene");
+        expect(sockets[0]?.requests).toEqual([]);
+        expect(served.serverVersion).toBe("0.0.45");
+        return;
+      }
+      if (scenario !== "matching") {
+        expect(result._tag).toBe("Failure");
+        expect(sockets[0]?.requests.map((request) => request.tag)).toEqual([
+          WS_METHODS.serverGetConfig,
+        ]);
+        expect(served.serverVersion).toBe("0.0.45");
+        return;
+      }
       if (result._tag === "Failure") return yield* result.failure;
-      expect(sockets[0]?.url).not.toContain("orchestrationProtocol");
+      expect(served.serverVersion).toBe("0.0.46");
       expect(sockets[0]?.requests.map((request) => request.tag)).toEqual([
+        WS_METHODS.serverGetConfig,
         WS_METHODS.serverUpdateServer,
       ]);
       expect(result.success.targetVersion).toBe("0.0.46");
@@ -248,6 +302,7 @@ describe("updateOutdatedHost", () => {
         ...descriptor(undefined, "0.0.45"),
         capabilities: {
           repositoryIdentity: true,
+          conveneReleases: true,
           serverSelfUpdate: "boot-service",
           serverSelfUpdateProgress: true,
         },
@@ -325,9 +380,13 @@ describe("updateOutdatedHost", () => {
             ),
             Layer.succeed(HttpClient.HttpClient, httpClient),
             Layer.succeed(Socket.WebSocketConstructor, (url) => {
-              const socket = new OutdatedHostSocket(url, () => {
-                served = descriptor(ORCHESTRATION_PROTOCOL_VERSION, "0.0.46");
-              });
+              const socket = new OutdatedHostSocket(
+                url,
+                () => {
+                  served = descriptor(ORCHESTRATION_PROTOCOL_VERSION, "0.0.46");
+                },
+                served,
+              );
               sockets.push(socket);
               return socket as unknown as globalThis.WebSocket;
             }),
@@ -337,6 +396,7 @@ describe("updateOutdatedHost", () => {
 
       expect(sockets[0]?.url).not.toContain("orchestrationProtocol");
       expect(sockets[0]?.requests.map((request) => request.tag)).toEqual([
+        WS_METHODS.serverGetConfig,
         WS_METHODS.serverUpdateServerWithProgress,
       ]);
       expect(stages).toEqual(["downloading", "resuming"]);

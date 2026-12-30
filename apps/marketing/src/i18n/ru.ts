@@ -74,15 +74,14 @@ export const ru: Messages = {
     browseSource: "Исходный код",
     ctaTitle: "Ваши агенты заслуживают лучшего, чем терминал.",
     ctaSub:
-      "T3 Code бесплатный, открытый и быстрый. Установите его, подключите провайдера, которому уже платите, и агенты сразу возьмутся за дело.",
+      "Convene бесплатный, открытый и быстрый. Установите его, подключите провайдера, которому уже платите, и агенты сразу возьмутся за дело.",
     otherPlatforms: "Другие платформы",
   },
   download: {
-    title: "Скачать T3 Code для macOS, Windows и Linux | T3 Code",
-    description:
-      "Скачайте официальное десктопное приложение T3 Code для macOS, Windows или Linux либо приложения для iOS и Android. Единственный официальный сайт для загрузки: t3.codes.",
+    title: "Скачать Convene",
+    description: "Собрать Convene из исходного кода",
     breadcrumb: "Скачать",
-    heading: "Скачать T3 Code",
+    heading: "Скачать Convene",
     channelLabel: "Канал релизов",
     stable: "Стабильный",
     nightly: "Nightly",
@@ -93,10 +92,11 @@ export const ru: Messages = {
     mobile: "Мобильные приложения",
     iphoneIpad: "iPhone и iPad",
     terminal: "Терминал",
-    tryOnce: "Или попробуйте без установки:",
+    buildFromSource: "Собрать Convene из исходного кода",
+    noRelease: "Подходящая версия Convene не опубликована. Собрать Convene из исходного кода",
     allBuilds: "Все сборки на {link}",
     releasesPage: "странице релизов GitHub",
     builtAgo: "Собрано {age}",
-    releasesFallback: "Релизы",
+    releasesFallback: "Не удалось проверить выпуски. Посмотреть на GitHub",
   },
 };

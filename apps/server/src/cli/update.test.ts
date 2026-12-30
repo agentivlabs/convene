@@ -102,13 +102,16 @@ it.effect("authenticates each release page until the requested channel is found"
     const httpClient = HttpClient.make((request) => {
       const url = new URL(request.url);
       assert.equal(url.origin, "https://api.github.com");
-      assert.equal(url.pathname, "/repos/pingdotgg/t3code/releases");
+      assert.equal(url.pathname, "/repos/agentivlabs/convene/releases");
       assert.equal(request.headers.accept, "application/vnd.github+json");
       assert.equal(request.headers.authorization, "Bearer gh-token");
       const page = url.searchParams.get("page") ?? "";
       pages.push(`${page}/${url.searchParams.get("per_page")}`);
       const tag_name = page === "1" ? "v1.2.4-preview.20260101.1" : "v1.2.3";
-      return Effect.succeed(HttpClientResponse.fromWeb(request, Response.json([{ tag_name }])));
+      const releases = Array.from({ length: Number(url.searchParams.get("per_page")) }, () => ({
+        tag_name,
+      }));
+      return Effect.succeed(HttpClientResponse.fromWeb(request, Response.json(releases)));
     });
     const version = yield* resolveNewestVersion("stable").pipe(
       Effect.provideService(HostProcess.Environment, { GH_TOKEN: "gh-token" }),
@@ -204,6 +207,54 @@ it.layer(NodeServices.layer)("t3 update under a managed policy", (it) => {
       ),
     );
 
+  it.effect("refuses to update a same-home service without an owned active version", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const baseDir = yield* fs.makeTempDirectoryScoped({ prefix: "convene-update-" });
+      const dir = `${baseDir}/runtime/versions/0.1.18`;
+      yield* fs.makeDirectory(dir, { recursive: true });
+      yield* fs.writeFileString(`${dir}/.install-complete`, "0.1.18");
+      yield* fs.writeFileString(`${dir}/t3`, "");
+      const service = yield* BootService.BootService.pipe(
+        Effect.provide(emptyBootServiceLayer({ baseDir, logsDir: baseDir })),
+      );
+      const status = yield* service.status;
+      for (const state of [{}, { installedVersion: "0.1.18" }]) {
+        const error = yield* runUpdate({
+          baseDir,
+          logsDir: baseDir,
+          databasePath: `${baseDir}/state.sqlite`,
+          serverRuntimeStatePath: `${baseDir}/server-runtime.json`,
+          channel: undefined,
+          requestedVersion: "99.0.0",
+          allowDowngrade: false,
+          assumeYes: true,
+        }).pipe(
+          Effect.flip,
+          Effect.provideService(BootService.BootService, {
+            ...service,
+            status: Effect.succeed({
+              ...status,
+              supported: true,
+              installed: true,
+              installedBaseDir: baseDir,
+              ...state,
+            }),
+          }),
+          Effect.provideService(
+            HttpClient.HttpClient,
+            HttpClient.make(() => Effect.die("unexpected download")),
+          ),
+          Effect.provide(Layer.merge(ManagedPolicy.layerTest(), unusedProcessRunnerLayer)),
+        );
+        assert.include(
+          error.message,
+          "Cannot verify that the installed service belongs to Convene",
+        );
+      }
+    }),
+  );
+
   it.effect("refuses to update when updates are off", () =>
     Effect.gen(function* () {
       const error = yield* runWithPolicy({ mode: "off" });
@@ -250,6 +301,16 @@ it.layer(NodeServices.layer)("t3 update under a managed policy", (it) => {
 });
 
 it.layer(NodeServices.layer)("t3 update launcher", (it) => {
+  const markRuntime = Effect.fn("test.mark_runtime")(function* (entry: string) {
+    const fs = yield* FileSystem.FileSystem;
+    const path = yield* Path.Path;
+    const dir = path.dirname(entry);
+    yield* fs.makeDirectory(dir, { recursive: true });
+    if (!(yield* fs.exists(entry))) yield* fs.writeFileString(entry, "");
+    for (const marker of [".install-complete", ".convene-install-complete"]) {
+      yield* fs.writeFileString(path.join(dir, marker), path.basename(dir));
+    }
+  });
   it.effect.each([
     { home: "the physical T3 home", symlinked: false },
     { home: "a symlink to the T3 home", symlinked: true },
@@ -276,6 +337,15 @@ it.layer(NodeServices.layer)("t3 update launcher", (it) => {
       yield* fs.writeFileString(script, posixLauncherScript(oldExe), { mode: 0o755 });
       yield* fs.writeFileString(path.join(home, "runtime/launchers"), `${script}\n`);
 
+      const foreign = yield* repointLauncher({
+        launchedAs: launcher,
+        baseDir,
+        targetEntryPath: newExe,
+      });
+      assert.isTrue(Option.isNone(foreign));
+      assert.equal(yield* fs.readLink(launcher), oldExe);
+      assert.equal(yield* fs.readFileString(script), posixLauncherScript(oldExe));
+      yield* markRuntime(oldExe);
       const repointed = yield* repointLauncher({
         launchedAs: launcher,
         baseDir,
@@ -315,6 +385,7 @@ it.layer(NodeServices.layer)("t3 update launcher", (it) => {
       yield* fs.makeDirectory(path.dirname(wrapper), { recursive: true });
       yield* fs.writeFileString(wrapper, wrapped);
 
+      yield* markRuntime(launchedAs);
       const repointed = yield* repointLauncher({ launchedAs, baseDir, targetEntryPath }).pipe(
         Effect.provideService(HostProcess.Environment, {
           PATH: `${path.dirname(wrapper)};${path.dirname(onPath)}`,
@@ -347,6 +418,7 @@ it.layer(NodeServices.layer)("t3 update launcher", (it) => {
         yield* fs.makeDirectory(path.dirname(shim), { recursive: true });
         yield* fs.writeFileString(shim, `@echo off\r\n"${launchedAs}" %*`);
 
+        yield* markRuntime(launchedAs);
         const repointed = yield* repointLauncher({
           launchedAs,
           baseDir: linkedHome,
@@ -377,6 +449,7 @@ it.layer(NodeServices.layer)("t3 update launcher", (it) => {
         yield* fs.makeDirectory(path.dirname(shim), { recursive: true });
         yield* fs.writeFileString(shim, `@echo off\r\n"${launchedAs}" %*`);
 
+        yield* markRuntime(launchedAs);
         const repointed = yield* repointLauncher({
           launchedAs,
           baseDir: physicalHome,
@@ -407,6 +480,8 @@ it.layer(NodeServices.layer)("t3 update launcher", (it) => {
             mode: 0o755,
           });
         }
+        yield* markRuntime(entry("1.0.0"));
+        yield* markRuntime(entry("2.0.0"));
         const launcher = path.join(root, "bin/t3");
         const alias = path.join(root, "alias/t3");
         yield* fs.makeDirectory(path.dirname(launcher), { recursive: true });
@@ -488,6 +563,7 @@ it.layer(NodeServices.layer)("t3 update launcher", (it) => {
         yield* fs.makeDirectory(directory, { recursive: true });
         yield* fs.writeFileString(path.join(directory, "t3"), "");
         yield* fs.writeFileString(path.join(directory, ".install-complete"), `${version}\n`);
+        yield* fs.writeFileString(path.join(directory, ".convene-install-complete"), version);
         yield* fs.utimes(path.join(directory, ".install-complete"), 0, 0);
       }
       if (recorded !== undefined) {
@@ -553,6 +629,7 @@ it.layer(NodeServices.layer)("t3 update launcher", (it) => {
       yield* fs.makeDirectory(path.dirname(otherLauncher), { recursive: true });
       yield* fs.symlink(otherHome, otherLauncher);
 
+      yield* markRuntime(otherHome);
       for (const launchedAs of [copy, foreign, otherLauncher, undefined]) {
         const repointed = yield* repointLauncher({
           launchedAs,
@@ -664,6 +741,10 @@ it.layer(NodeServices.layer)("t3 update checks the database before switching", (
       const runtime = pinnedRuntimePaths(path, baseDir, targetVersion, "linux");
       yield* fs.makeDirectory(runtime.versionDir, { recursive: true });
       yield* fs.writeFileString(runtime.entryPath, "");
+      yield* fs.writeFileString(
+        path.join(runtime.versionDir, ".convene-install-complete"),
+        targetVersion,
+      );
       yield* fs.writeFileString(runtime.sentinelPath, `${targetVersion}\n`);
       const service = emptyBootServiceLayer({ baseDir, logsDir: baseDir });
       const preflightArgs: Array<ReadonlyArray<string>> = [];

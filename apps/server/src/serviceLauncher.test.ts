@@ -79,6 +79,10 @@ const writeFakeRuntime = (
       path.join(versionDir, ".install-complete"),
       `${path.basename(versionDir)}\n`,
     );
+    yield* fs.writeFileString(
+      path.join(versionDir, ".convene-install-complete"),
+      path.basename(versionDir),
+    );
     return entryPath;
   });
 
@@ -291,7 +295,10 @@ setInterval(() => {}, 1_000);
       if (scenario === "trial exit")
         assert.equal(yield* fs.readFileString(databasePath), "migrated");
       if (scenario === "failed trial start") {
-        yield* fs.remove(path.join(root, "runtime", "versions", "1.1.0"), { recursive: true });
+        // The candidate passed recovery checks, then lost its provenance before spawn.
+        yield* fs.remove(
+          path.join(root, "runtime", "versions", "1.1.0", ".convene-install-complete"),
+        );
       }
       low = false;
       recovered = true;
@@ -498,6 +505,78 @@ process.exit(0);
     }),
   );
 
+  it.effect.each(["legacy", "symlinked"])(
+    "rolls back a pending %s candidate and restarts the selected legacy runtime",
+    (candidate) =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const root = yield* fs.makeTempDirectoryScoped({ prefix: "convene-pending-" });
+        const directory = (version: string) => path.join(root, "runtime", "versions", version);
+        const statePath = path.join(root, "runtime", "service-state.json");
+        for (const version of ["1.0.0", "1.1.0"]) {
+          yield* writeFakeRuntime(
+            fs,
+            path,
+            directory(version),
+            'import { writeFileSync } from "node:fs"; writeFileSync(new URL("./started", import.meta.url), "");',
+          );
+          if (version === "1.1.0" && candidate === "symlinked") {
+            const entry = path.join(directory(version), "t3");
+            yield* fs.rename(entry, `${entry}.other`);
+            yield* fs.symlink(`${entry}.other`, entry);
+          } else {
+            yield* fs.remove(path.join(directory(version), ".convene-install-complete"));
+          }
+        }
+        yield* Effect.promise(() =>
+          writeServiceState(statePath, {
+            protocol: SERVICE_LAUNCHER_PROTOCOL,
+            activeVersion: "1.0.0",
+            update: {
+              id: "legacy",
+              fromVersion: "1.0.0",
+              targetVersion: "1.1.0",
+              dbPath: path.join(root, "state.sqlite"),
+              status: "pending",
+            },
+          }),
+        );
+        yield* Effect.promise(() =>
+          expect(runLauncher(root)).rejects.toThrow("Active child exited unexpectedly (0)."),
+        );
+        const state = yield* Effect.promise(() => readServiceState(statePath));
+        assert.equal(state.activeVersion, "1.0.0");
+        assert.equal(state.update?.status, "failed");
+        assert.isTrue(yield* fs.exists(path.join(directory("1.0.0"), "started")));
+        assert.isFalse(yield* fs.exists(path.join(directory("1.1.0"), "started")));
+      }),
+  );
+
+  it.effect("recovers only a Convene runtime without service state or a unit", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const root = yield* fs.makeTempDirectoryScoped({ prefix: "convene-no-state-" });
+      vi.stubEnv("HOME", root);
+      const directory = (version: string) => path.join(root, "runtime", "versions", version);
+      for (const version of ["0.9.33", "9.9.9"]) {
+        yield* writeFakeRuntime(
+          fs,
+          path,
+          directory(version),
+          'import { writeFileSync } from "node:fs"; writeFileSync(new URL("./started", import.meta.url), "");',
+        );
+      }
+      yield* fs.remove(path.join(directory("9.9.9"), ".convene-install-complete"));
+      yield* Effect.promise(() =>
+        expect(runLauncher(root)).rejects.toThrow("Active child exited unexpectedly (0)."),
+      );
+      assert.isTrue(yield* fs.exists(path.join(directory("0.9.33"), "started")));
+      assert.isFalse(yield* fs.exists(path.join(directory("9.9.9"), "started")));
+    }),
+  );
+
   it.effect("starts the installed runtime when the service state file is missing", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
@@ -516,6 +595,7 @@ process.exit(0);
 `,
         );
       }
+      yield* fs.remove(path.join(versionDir("1.0.0"), ".convene-install-complete"));
       // The launch agent runs the fixed launcher copy; 1.1.0 is only staged.
       const plistPath = path.join(root, "Library", "LaunchAgents", "t3code.plist");
       yield* fs.makeDirectory(path.dirname(plistPath), { recursive: true });

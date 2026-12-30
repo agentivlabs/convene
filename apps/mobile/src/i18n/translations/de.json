@@ -3893,12 +3893,12 @@
     " auf diesem Rechner."
   ],
   "a15257510a1a91f5": "Du bist auf dem neuesten Stand.",
-  "9b6270295aed9be3": [
+  "a4d04e969aab83b2": [
     "Version ",
     [
       "version"
     ],
-    " ist verfügbar."
+    " wurde veröffentlicht. Beim Update sucht dieser Host nach einem passenden Build."
   ],
   "4a5322248e3eb6a1": "Update erforderlich",
   "df0efc81cb7bcfa1": [
@@ -5342,12 +5342,11 @@
     "-Konfigurationsordner ein, mit dem dieses Konto angemeldet ist."
   ],
   "5b811fe10c8da6b8": "Noch nicht verfügbar",
-  "fc230b458d2e6847": [
-    "Kein ",
+  "e6cd78756e40a1a3": [
+    "Es wurde keine passende Convene-Version veröffentlicht. Anleitung zum Erstellen aus dem Quellcode unter ",
     [
-      "channel"
-    ],
-    "-Release gefunden."
+      "url"
+    ]
   ],
   "eef2e73fa6620cea": "vom Markdown-Fork festgelegt",
   "5da8957fc626070a": [
@@ -13527,12 +13526,11 @@
   "9e0bfb0117e752dd": "Die URL der Umgebung ist ungültig.",
   "78b74c9039fcde9a": "Nur gespeicherte Bearer-Umgebungen können bearbeitet werden.",
   "3aebd53b885b54da": "Die gespeicherten Bearer-Zugangsdaten sind nicht verfügbar.",
-  "b621c5f18bf15dbe": [
-    "Aktualisiere Convene auf ",
+  "39ab08158617a464": [
+    "Convene aus dem Quellcode erstellen unter ",
     [
-      "host"
-    ],
-    " manuell; es kann sich nicht selbst aktualisieren."
+      "url"
+    ]
   ],
   "eb5348123c451d7e": [
     [
@@ -20917,13 +20915,6 @@
       "version"
     ],
     " installieren. Der Server startet neu und verbindet sich wieder. Laufende Threads können unterbrochen werden."
-  ],
-  "cc6d88f9820517a8": "Aktualisiere die Desktop-App auf diesem Rechner.",
-  "41b67c1c5549c994": [
-    [
-      "product"
-    ],
-    " auf diesem Rechner aktualisieren und neu starten."
   ],
   "3ca016f9b59fd6a9": "Anbieterstatus aktualisiert.",
   "765b349b61bb515d": "Diese Umgebung ist auf diesem Gerät nicht mehr gespeichert.",

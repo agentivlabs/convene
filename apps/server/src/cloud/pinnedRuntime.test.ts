@@ -102,6 +102,10 @@ it.layer(NodeServices.layer)("ensurePinnedRuntimeInstalled", (it) => {
       ]);
       assert.deepEqual(commands, ["tar"]);
       assert.equal(yield* fs.readFileString(paths.sentinelPath), `${version}\n`);
+      assert.equal(
+        yield* fs.readFileString(path.join(paths.versionDir, ".convene-install-complete")),
+        `${version}\n`,
+      );
       assert.isFalse(yield* fs.exists(path.join(paths.versionDir, "t3-runtime-archive")));
     }),
   );
@@ -469,14 +473,14 @@ it.layer(NodeServices.layer)("ensurePinnedRuntimeInstalled", (it) => {
       assert.isFalse(yield* fs.exists(finalPaths.versionDir));
       assert.deepEqual(
         (yield* fs.readDirectory(path.dirname(finalPaths.versionDir))).filter((entry) =>
-          entry.startsWith(".staging-"),
+          entry.startsWith(".convene-staging-"),
         ),
         [],
       );
     }),
   );
 
-  it.effect("replaces an incomplete pinned runtime", () =>
+  it.effect("repairs only an incomplete runtime with Convene provenance", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
@@ -484,21 +488,65 @@ it.layer(NodeServices.layer)("ensurePinnedRuntimeInstalled", (it) => {
       const finalPaths = pinnedRuntimePaths(path, baseDir, version, "linux");
       yield* fs.makeDirectory(finalPaths.versionDir, { recursive: true });
       yield* fs.writeFileString(path.join(finalPaths.versionDir, "partial"), "incomplete\n");
-
-      yield* ensurePinnedRuntimeInstalled({
-        baseDir,
-        version,
-        fs,
-        path,
-        platform: "linux",
-        arch: "x64",
-        httpClient: releaseHttpClient(yield* validChecksums),
-        runner: extractingRunner(fs, path),
-        validate: () => Effect.void,
-      });
-
+      for (const legacyMarker of [false, true]) {
+        if (legacyMarker) yield* fs.writeFileString(finalPaths.sentinelPath, version);
+        const requests: string[] = [];
+        const blocked = yield* Effect.flip(
+          ensurePinnedRuntimeInstalled({
+            baseDir,
+            version,
+            fs,
+            path,
+            platform: "linux",
+            arch: "x64",
+            httpClient: releaseHttpClient(yield* validChecksums, requests),
+            runner: extractingRunner(fs, path),
+            validate: () => Effect.die("must not validate a foreign runtime"),
+          }),
+        );
+        assert.equal(blocked._tag, "PinnedRuntimePreflightBlockedError");
+        assert.deepEqual(requests, []);
+        assert.equal(
+          yield* fs.readFileString(path.join(finalPaths.versionDir, "partial")),
+          "incomplete\n",
+        );
+      }
+      assert.equal(yield* fs.readFileString(finalPaths.sentinelPath), version);
+      yield* fs.remove(finalPaths.sentinelPath);
+      const marker = path.join(finalPaths.versionDir, ".convene-install-complete");
+      const checksums = yield* validChecksums;
+      const repair = (validate: () => Effect.Effect<void>) =>
+        ensurePinnedRuntimeInstalled({
+          baseDir,
+          version,
+          fs,
+          path,
+          platform: "linux",
+          arch: "x64",
+          httpClient: releaseHttpClient(checksums),
+          runner: extractingRunner(fs, path),
+          validate,
+        });
+      yield* fs.writeFileString(marker, version);
+      const replaced = yield* Effect.flip(repair(() => fs.remove(marker).pipe(Effect.orDie)));
+      assert.equal(replaced._tag, "PinnedRuntimePreflightBlockedError");
+      assert.equal(
+        yield* fs.readFileString(path.join(finalPaths.versionDir, "partial")),
+        "incomplete\n",
+      );
+      yield* fs.writeFileString(marker, version);
+      yield* repair(() => Effect.void);
       assert.isFalse(yield* fs.exists(path.join(finalPaths.versionDir, "partial")));
       assert.isTrue(yield* fs.exists(finalPaths.entryPath));
+      if (HostProcess.Platform.defaultValue() !== "win32") {
+        const outside = path.join(baseDir, "outside");
+        yield* fs.rename(finalPaths.entryPath, outside);
+        yield* fs.symlink(outside, finalPaths.entryPath);
+        const linked = yield* Effect.flip(
+          repair(() => Effect.die("must not preflight a linked executable")),
+        );
+        assert.equal(linked._tag, "PinnedRuntimePreflightBlockedError");
+      }
     }),
   );
 });
@@ -534,6 +582,7 @@ it.layer(NodeServices.layer)("prunePinnedRuntimes", (it) => {
       yield* fs.makeDirectory(directory, { recursive: true });
       yield* fs.writeFileString(path.join(directory, "t3"), "");
       if (completed === "never") return;
+      yield* fs.writeFileString(path.join(directory, ".convene-install-complete"), version);
       const sentinel = path.join(directory, ".install-complete");
       yield* fs.writeFileString(sentinel, `${version}\n`);
       const at = completed === "just now" ? now : 0;
@@ -586,9 +635,11 @@ it.layer(NodeServices.layer)("prunePinnedRuntimes", (it) => {
       ]);
       // A downgrade another process installed but has not pointed anything at yet.
       yield* install("0.5.0", "just now");
+      yield* install("0.6.0");
+      yield* fs.remove(path.join(versionsDir, "0.6.0", ".convene-install-complete"));
       yield* install("1.0.1", "never");
-      yield* install(".staging-abc", "never");
-      yield* install(".pruned-0.8.0");
+      yield* install(".convene-staging-abc", "never");
+      yield* install(".convene-pruned-0.8.0");
       yield* install("other", "never");
       yield* fs.symlink(path.join(versionsDir, "other"), path.join(versionsDir, "0.9.0"));
       const binDir = path.join(baseDir, "bin");
@@ -635,8 +686,9 @@ it.layer(NodeServices.layer)("prunePinnedRuntimes", (it) => {
         `${path.join(customBinDir, "t3")}\n\n${path.join(binDir, "t3")}\n`,
       );
       assert.deepEqual((yield* fs.readDirectory(versionsDir)).toSorted(), [
-        ".staging-abc",
+        ".convene-staging-abc",
         "0.5.0",
+        "0.6.0",
         "0.9.0",
         "1.0.1",
         "1.2.0",

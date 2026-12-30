@@ -2,6 +2,8 @@
 
 Run T3 Code as a background user service on Linux, macOS, or Windows so your host stays reachable without keeping a terminal open.
 
+Installing the service requires a published Convene CLI build or a mirror that provides it.
+
 ## Manage the service
 
 Install the `t3` CLI first ([Command line](./install.md#command-line)), then run these commands on the host machine:

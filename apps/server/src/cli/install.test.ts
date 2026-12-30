@@ -23,6 +23,9 @@ const setup = Effect.gen(function* () {
   const executable = path.join(runtimeDir, "versions", VERSION, "t3");
   yield* fs.makeDirectory(path.dirname(executable), { recursive: true });
   yield* fs.writeFileString(executable, "");
+  for (const marker of [".install-complete", ".convene-install-complete"]) {
+    yield* fs.writeFileString(path.join(path.dirname(executable), marker), VERSION);
+  }
   const npmPackage = path.join(root, ".npm/_npx/abc/node_modules/t3");
   yield* fs.makeDirectory(path.join(npmPackage, "bin"), { recursive: true });
   yield* fs.writeFileString(
@@ -57,6 +60,18 @@ it.layer(NodeServices.layer)("t3 install", (it) => {
       const older = path.join(runtimeDir, "versions/0.0.1/t3");
       yield* fs.makeDirectory(path.dirname(link), { recursive: true });
       yield* fs.symlink(older, link);
+      yield* fs.makeDirectory(path.dirname(older));
+      yield* fs.writeFileString(older, "", { mode: 0o755 });
+      yield* fs.writeFileString(path.join(path.dirname(older), ".install-complete"), "0.0.1");
+      assert.include(
+        (yield* provide(installCli()).pipe(Effect.flip)).message,
+        "Another t3 is already at",
+      );
+      assert.equal(yield* fs.readLink(link), older);
+      yield* fs.writeFileString(
+        path.join(path.dirname(older), ".convene-install-complete"),
+        "0.0.1",
+      );
       const installed = yield* provide(installCli());
       assert.equal(yield* fs.readFileString(link), posixLauncherScript(executable));
       assert.isFalse(installed.onPath);
@@ -121,11 +136,12 @@ it.layer(NodeServices.layer)("t3 install", (it) => {
       yield* fs.symlink(path.join(runtimeDir, "versions/0.0.1/node"), link);
       const sibling = yield* provide(installCli()).pipe(Effect.flip);
       assert.include(sibling.message, "Another t3 is already at");
-      // This home's desktop launcher is replaced, as install.sh does.
       yield* fs.remove(link);
-      yield* fs.symlink(path.join(root, ".t3/bin/t3"), link);
-      yield* provide(installCli());
-      assert.equal(yield* fs.readFileString(link), posixLauncherScript(executable));
+      const desktop = path.join(root, ".t3/bin/t3");
+      yield* fs.symlink(desktop, link);
+      yield* provide(installCli()).pipe(Effect.flip);
+      assert.equal(yield* fs.readLink(link), desktop);
+      yield* fs.remove(link);
 
       // A script an earlier install wrote is ours too.
       yield* fs.writeFileString(link, posixLauncherScript(older));
@@ -133,8 +149,6 @@ it.layer(NodeServices.layer)("t3 install", (it) => {
       assert.equal(yield* fs.readFileString(link), posixLauncherScript(executable));
 
       // install.sh can have written the script through a symlinked T3CODE_HOME.
-      yield* fs.makeDirectory(path.dirname(older));
-      yield* fs.writeFileString(older, "", { mode: 0o755 });
       yield* fs.symlink(path.join(root, ".t3"), alias);
       yield* fs.writeFileString(
         link,
@@ -184,13 +198,12 @@ it.layer(NodeServices.layer)("t3 install", (it) => {
         shim,
         `@echo off\r\n"${path.join(runtimeDir, "versions/0.0.1/t3.exe")}" %*`,
       );
+      yield* fs.writeFileString(path.join(runtimeDir, "versions/0.0.1/t3.exe"), "");
       const windowsInstalled = yield* windows(installCli());
       assert.equal(yield* fs.readFileString(shim), `@echo off\r\n"${executable}" %*`);
       // A PowerShell command for this window; the saved PATH is left to the user.
       assert.equal(windowsInstalled.pathCommand, `$env:Path += ';${path.join(root, "bin")}'`);
       // A shim written through a junctioned T3 home is still ours.
-      const olderExe = path.join(runtimeDir, "versions/0.0.1/t3.exe");
-      yield* fs.writeFileString(olderExe, "");
       const junction = path.join(root, "junction");
       yield* fs.symlink(path.join(root, ".t3"), junction);
       yield* fs.writeFileString(

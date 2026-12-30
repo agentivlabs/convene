@@ -77,15 +77,14 @@ export const sv: Messages = {
     browseSource: "Visa källkoden",
     ctaTitle: "Dina agenter förtjänar bättre än en terminal.",
     ctaSub:
-      "T3 Code är gratis, har öppen källkod och är snabbt. Installera det, anslut det abonnemang du redan betalar för och låt dina agenter sätta igång.",
+      "Convene är gratis, har öppen källkod och är snabbt. Installera det, anslut det abonnemang du redan betalar för och låt dina agenter sätta igång.",
     otherPlatforms: "Andra plattformar",
   },
   download: {
-    title: "Ladda ned T3 Code för macOS, Windows och Linux | T3 Code",
-    description:
-      "Ladda ned den officiella skrivbordsappen T3 Code för macOS, Windows eller Linux, eller hämta apparna för iOS och Android. t3.codes är den enda officiella webbplatsen för nedladdning.",
+    title: "Ladda ned Convene",
+    description: "Bygg Convene från källkod",
     breadcrumb: "Ladda ned",
-    heading: "Ladda ned T3 Code",
+    heading: "Ladda ned Convene",
     channelLabel: "Releasekanal",
     stable: "Stable",
     nightly: "Nightly",
@@ -96,10 +95,11 @@ export const sv: Messages = {
     mobile: "Mobil",
     iphoneIpad: "iPhone & iPad",
     terminal: "Terminal",
-    tryOnce: "Eller testa en gång utan att installera:",
+    buildFromSource: "Bygg Convene från källkod",
+    noRelease: "Ingen matchande version av Convene har publicerats. Bygg Convene från källkod",
     allBuilds: "Alla byggen finns på {link}",
     releasesPage: "releasesidan på GitHub",
     builtAgo: "Byggd {age}",
-    releasesFallback: "Releaser",
+    releasesFallback: "Det gick inte att söka efter versioner. Visa på GitHub",
   },
 };

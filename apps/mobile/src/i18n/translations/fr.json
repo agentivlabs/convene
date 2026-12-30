@@ -3919,12 +3919,12 @@
     " sur cette machine."
   ],
   "a15257510a1a91f5": "Vous êtes à jour.",
-  "9b6270295aed9be3": [
+  "a4d04e969aab83b2": [
     "La version ",
     [
       "version"
     ],
-    " est disponible."
+    " a été publiée. Lors de la mise à jour, cet hôte recherche une version compatible."
   ],
   "4a5322248e3eb6a1": "Mise à jour requise",
   "df0efc81cb7bcfa1": [
@@ -5360,12 +5360,11 @@
     " avec lequel ce compte est connecté."
   ],
   "5b811fe10c8da6b8": "Pas encore disponible",
-  "fc230b458d2e6847": [
-    "Aucune version ",
+  "e6cd78756e40a1a3": [
+    "Aucune version correspondante de Convene n’a été publiée. Pour compiler à partir des sources, consultez ",
     [
-      "channel"
-    ],
-    " trouvée."
+      "url"
+    ]
   ],
   "eef2e73fa6620cea": "fixé par le fork Markdown",
   "5da8957fc626070a": [
@@ -13547,12 +13546,11 @@
   "9e0bfb0117e752dd": "L’URL de l’environnement n’est pas valide.",
   "78b74c9039fcde9a": "Seuls les environnements bearer enregistrés peuvent être modifiés.",
   "3aebd53b885b54da": "Les identifiants bearer enregistrés ne sont pas disponibles.",
-  "b621c5f18bf15dbe": [
-    "Mettez à jour Convene sur ",
+  "39ab08158617a464": [
+    "Compilez Convene à partir des sources en suivant les instructions sur ",
     [
-      "host"
-    ],
-    " manuellement ; il ne peut pas se mettre à jour seul."
+      "url"
+    ]
   ],
   "eb5348123c451d7e": [
     [
@@ -20917,14 +20915,6 @@
       "version"
     ],
     ". Le serveur va redémarrer et se reconnecter. Les fils en cours peuvent être interrompus."
-  ],
-  "cc6d88f9820517a8": "Mettez à jour l’app de bureau sur cette machine.",
-  "41b67c1c5549c994": [
-    "Mettez à jour et redémarrez ",
-    [
-      "product"
-    ],
-    " sur cette machine."
   ],
   "3ca016f9b59fd6a9": "Statut des fournisseurs actualisé.",
   "765b349b61bb515d": "Cet environnement n’est plus enregistré sur cet appareil.",

@@ -3,11 +3,7 @@ import { getImage, Image } from "astro:assets";
 import appIcon from "../assets/icon.webp";
 import socialCard from "../assets/social-card.webp";
 import "@fontsource-variable/inter";
-import {
-  ANDROID_PLAY_STORE_URL,
-  GITHUB_REPOSITORY_URL,
-  IOS_APP_STORE_URL,
-} from "../lib/site";
+import { GITHUB_REPOSITORY_URL } from "../lib/site";
 import { MARKETING_STATS } from "../lib/stats";
 import { type JsonLd, jsonLdGraph, organizationJsonLd, websiteJsonLd } from "../lib/seo";
 import { messagesFor } from "../i18n";
@@ -197,8 +193,6 @@ const canonicalUrl = new URL(Astro.url.pathname, Astro.site);
             <a href="https://discord.gg/jn4EGJjrvv" target="_blank" rel="noopener noreferrer">Discord</a>
             <a href="/docs">{t.docs}</a>
             <a href={downloadHref}>{t.download}</a>
-            <a href={IOS_APP_STORE_URL} target="_blank" rel="noopener noreferrer">{t.iosApp}</a>
-            <a href={ANDROID_PLAY_STORE_URL} target="_blank" rel="noopener noreferrer">{t.androidApp}</a>
             <a href="/terms-of-service">{t.terms}</a>
             <a href="/privacy-policy">{t.privacy}</a>
             <a href="/security-policy">{t.security}</a>
@@ -705,11 +699,9 @@ const canonicalUrl = new URL(Astro.url.pathname, Astro.site);
     }
 
     .footer-links {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
       width: 100%;
       gap: 14px 20px;
-      justify-content: initial;
+      justify-content: flex-start;
     }
   }
 

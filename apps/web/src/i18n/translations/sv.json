@@ -6177,12 +6177,11 @@
   "9e0bfb0117e752dd": "Miljöns URL är ogiltig.",
   "78b74c9039fcde9a": "Bara sparade bearer-miljöer kan redigeras.",
   "3aebd53b885b54da": "Den sparade bearer-uppgiften är inte tillgänglig.",
-  "b621c5f18bf15dbe": [
-    "Uppdatera Convene på ",
+  "39ab08158617a464": [
+    "Bygg Convene från källkod enligt anvisningarna på ",
     [
-      "host"
-    ],
-    " manuellt; det kan inte uppdatera sig självt."
+      "url"
+    ]
   ],
   "eb5348123c451d7e": [
     [
@@ -13906,10 +13905,6 @@
     ],
     "."
   ],
-  "90d7f42565532a9d": "Urklipps-API:t är inte tillgängligt vid kopiering av uppdateringskommandot.",
-  "a44c52a5872e5f6a": "Kunde inte kopiera uppdateringskommandot till urklipp.",
-  "d301890d58e8e79d": "Urklipps-API:t är inte tillgängligt vid kopiering av omstartskommandot.",
-  "2bf4d5fc40e2f0fa": "Kunde inte kopiera omstartskommandot till urklipp.",
   "5212684812814585": [
     "Uppdatera Convene-skrivbordsapparna på ",
     [
@@ -13918,31 +13913,6 @@
     "? De stängs och startas om på de datorerna."
   ],
   "4b615738deb70c94": "Uppdatera alla",
-  "fcd997c4fbc229c5": "Uppdateringskommandot kopierades",
-  "8b21f11b7c0996f8": "Omstartskommandot kopierades",
-  "9aebed060b7e8b35": [
-    "Kör `",
-    [
-      "command"
-    ],
-    "` på ",
-    [
-      "serverLabel"
-    ],
-    " och starta sedan om t3 med dina vanliga alternativ."
-  ],
-  "966bdcf0e0beaf09": [
-    "Stoppa t3 på ",
-    [
-      "serverLabel"
-    ],
-    " och starta sedan om med `",
-    [
-      "command"
-    ],
-    "` med samma underkommando och alternativ. Det här uppdaterar inte ett installerat t3-kommando."
-  ],
-  "bb3c0629dd10fa7b": "Kunde inte kopiera uppdateringskommandot",
   "1b9a7ec8537ef018": [
     "Uppdatera Convene-skrivbordsappen som kör ",
     [
@@ -13951,7 +13921,7 @@
     "? Den stängs och startas om på den datorn."
   ],
   "791034d8f578b489": "Kopiera uppdateringskommando",
-  "e57d9acafee56822": "Kopiera omstartskommando",
+  "8c199374240a0587": "Bygg Convene från källkod",
   "bbcecf4812943489": "Uppdatera",
   "0f653542ff9c0cae": [
     [
@@ -16405,8 +16375,8 @@
     "."
   ],
   "32fc030f2962f0cf": "Anslut till den här servern för att söka efter versioner.",
-  "14cba9a2080ebbc9": "Den här servern stöder inte registeruppslag. Uppdatera den innan du byter spår.",
-  "5d381e48fec89417": "Kunde inte kontrollera den här miljöns npm-register. Kontrollera anslutningen och registerinställningarna.",
+  "6200892e7f50e61a": "Den här servern kan inte söka efter utgåvor. Uppdatera den innan du byter kanal.",
+  "08df3f575ffa0a6c": "Det gick inte att söka efter Convene-utgåvor. Kontrollera anslutningen och försök igen.",
   "86fc7cdafcf9b958": "Anslut till en server för att söka efter versioner.",
   "b7aedb07ed89a954": "Det gick inte att avgöra om den här miljön körs på den här datorn.",
   "6f0b47519a5e3916": "Portvidarebefordring kräver skrivbordsappen.",
@@ -29988,15 +29958,6 @@
   "0be6b2546df12f66": "Stoppa",
   "7dbd7e8943e8931f": "Öppnar mikrofonen…",
   "efa31f38b611e912": "Kunde inte spela upp inspelningen. Försök spela in igen.",
-  "5e863511e8af63b1": "iPhone och iPad",
-  "9c44d877725e13a7": "Anslut till din server från din telefon eller surfplatta.",
-  "a70037f5ab490816": [
-    "Länk till ",
-    [
-      "store"
-    ]
-  ],
-  "cdcdc54a444a3636": "Skanna med telefonens kamera.",
   "3f2d35c74165d3fb": [
     "Vi rekommenderar inte att du hanterar flera ",
     {
@@ -34504,12 +34465,11 @@
       "title"
     ]
   ],
-  "f185179de4cad4e1": [
-    "Kunde inte hitta den senaste versionen av ",
+  "e6cd78756e40a1a3": [
+    "Ingen matchande version av Convene har publicerats. Bygg från källkod enligt anvisningarna på ",
     [
-      "label"
-    ],
-    " i miljöns npm-register."
+      "url"
+    ]
   ],
   "6809d46f90948c8f": "Kontrollerar versioner…",
   "9009d3dd5fa62bb6": [
@@ -35329,8 +35289,6 @@
   "44d8a71d6a8af6ff": "versionskanal stabil latest nightly förhandsversion",
   "57e546f4a6e5972e": "Kommandot t3",
   "53950e7deed2d40e": "cli terminal skal sökväg installera kommandorad",
-  "91b2507cf21becbe": "Mobilapp",
-  "9fd00997254ee3c0": "telefon surfplatta iPhone iPad iOS Android App Store Google Play QR",
   "85f5f7c3376675f8": "Välkomstsida",
   "52cc0414cbdbfbcf": "introduktion konfiguration första start kom igång agenter importera projekt",
   "c3bdc69d53bbc007": "Integritetspolicy",
@@ -36173,15 +36131,12 @@
     ],
     " först"
   ],
-  "5bf1bff850b56ce0": [
+  "f57761d865b184ab": [
+    "det gick inte att verifiera databasens kompatibilitet med ",
     [
       "version"
     ],
-    " är äldre än databaskontrollerna; vänta på en nyare ",
-    [
-      "to"
-    ],
-    "-version"
+    ""
   ],
   "666705b3d02b63b1": [
     "dess databas har ändringar som ",
@@ -36205,14 +36160,10 @@
     ],
     " först."
   ],
-  "60e720e394f3ad68": [
-    "Den här appen kan inte byta: ",
+  "5feb1f62d9ae8857": [
+    "Appen kan inte byta kanal eftersom det inte gick att verifiera databasens kompatibilitet med ",
     [
       "version"
-    ],
-    " är äldre än databaskontrollerna; vänta på en nyare version av ",
-    [
-      "to"
     ],
     "."
   ],
@@ -36232,13 +36183,7 @@
     " har dem."
   ],
   "95e8a42009e3e264": "Den här appen kan inte byta: dess server är inte ansluten, så dess databas kan inte kontrolleras.",
-  "87bfe43f232120be": [
-    "kör `",
-    [
-      "command"
-    ],
-    "` där"
-  ],
+  "c58e149d2110afa6": "byt kanal manuellt med värddatorns Convene-CLI och samma datakatalog",
   "57b3e781016d3dff": "kör en förhandsversion",
   "c046472a4d7893f5": "byt uppdateringsspår på den datorn",
   "a939bb5278f574b8": "byt Mac-appen på den Macen",

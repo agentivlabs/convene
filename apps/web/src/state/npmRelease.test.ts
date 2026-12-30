@@ -35,7 +35,8 @@ const configFor = (environmentId: EnvironmentId | null, supported = true) =>
       serverVersion: version,
       capabilities: {
         repositoryIdentity: true,
-        ...(supported ? { npmReleaseLookup: true } : {}),
+        npmReleaseLookup: true,
+        ...(supported ? { conveneReleases: true } : {}),
       },
     },
     auth: {
@@ -103,4 +104,20 @@ it.effect(
         registry.dispose();
       }
     }),
+);
+
+it.effect("does not query an older server that advertises only npm lookups", () =>
+  Effect.gen(function* () {
+    const query = setup(false);
+    const registry = AtomRegistry.make();
+    try {
+      const result = yield* AtomRegistry.getResult(registry, npmReleaseAtom("latest"), {
+        suspendOnWaiting: true,
+      }).pipe(Effect.flip);
+      expect(result.message).toContain("does not support release checks");
+      expect(query).not.toHaveBeenCalled();
+    } finally {
+      registry.dispose();
+    }
+  }),
 );

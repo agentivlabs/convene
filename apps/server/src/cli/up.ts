@@ -258,6 +258,12 @@ const setUp = Effect.fn("cli.up")(function* (flags: {
       baseDir,
     });
   }
+  const { installedVersion } = before.service;
+  if (before.service.installed) {
+    const userMessage = yield* CliService.installedServiceRefusal(baseDir, installedVersion);
+    if (userMessage !== undefined)
+      return yield* new CliError.UserError({ cause: "service", userMessage });
+  }
   if (before.connect === null && Option.getOrElse(flags.connect, () => false)) {
     return yield* new CliError.UserError({
       cause: "connect",
@@ -319,7 +325,6 @@ const setUp = Effect.fn("cli.up")(function* (flags: {
     if (current.lan) yield* CliService.writeServiceEnv(baseDir, { T3CODE_LAN: "false" });
     return yield* Console.log(formatNextSteps(routes, false, hints));
   }
-  const { installedVersion } = before.service;
   const newer =
     installedVersion !== undefined &&
     compareExactServiceVersions(installedVersion, packageJson.version) > 0;
@@ -338,7 +343,7 @@ const setUp = Effect.fn("cli.up")(function* (flags: {
     const confirmed = yield* Prompt.run(
       Prompt.Confirm({
         message: update
-          ? "Update and restart T3 Code? Running agent turns will stop."
+          ? "Update and restart Convene? Running agent turns will stop."
           : "Apply changes and restart? Running agent turns will stop.",
         initial: true,
       }),
@@ -413,7 +418,7 @@ const setUp = Effect.fn("cli.up")(function* (flags: {
       yield* Console.log(`Keeping installed service version t3@${installedVersion}.`);
     }
     if (update && !interactive) {
-      yield* Console.log("Updating T3 Code. Running agent turns will stop.");
+      yield* Console.log("Updating Convene. Running agent turns will stop.");
     }
     const progress = createUpdateProgress();
     const result = newer
@@ -453,7 +458,7 @@ const setUp = Effect.fn("cli.up")(function* (flags: {
         yield* Console.log(`Run \`${command}\` to turn T3 Connect off.`);
       } else {
         if (!interactive && !stopped) {
-          yield* Console.log("Restarting T3 Code. Running agent turns will stop.");
+          yield* Console.log("Restarting Convene. Running agent turns will stop.");
         }
         const outcome = yield* service.restart.pipe(Effect.tapError(() => rollBack));
         if (outcome === "queued") {
@@ -461,7 +466,7 @@ const setUp = Effect.fn("cli.up")(function* (flags: {
         }
         if (outcome === "skipped") {
           yield* Console.log(
-            "The installed service was not restarted. Run `t3 service status` to see why.",
+            "The installed service was not restarted. Use this CLI with `service status` and the same --base-dir to see why.",
           );
         }
         started = outcome === "restarted";

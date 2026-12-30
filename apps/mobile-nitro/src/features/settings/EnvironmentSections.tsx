@@ -1,3 +1,4 @@
+import { CONVENE_SOURCE_URL } from "@t3tools/shared/cliRelease";
 import { useAtomValue } from "@effect/atom-react";
 import {
   canRemoveRoute,
@@ -21,6 +22,7 @@ import {
 import { managedUpdatesDenial } from "@t3tools/client-runtime/contract-labels";
 import { serverUpdateFailureText } from "@t3tools/client-runtime/state/server";
 import {
+  supportsConveneServerUpdate,
   AuthEnvironmentMaintainScope,
   AuthOrchestrationReadScope,
   AuthProvidersManageScope,
@@ -199,17 +201,7 @@ export function RoutesSection(props: { readonly environmentId: EnvironmentId }) 
   );
 }
 
-function supportsEnvironmentUpdate(capabilities: {
-  readonly serverSelfUpdate?: string | undefined;
-  readonly desktopAppUpdate?: boolean | undefined;
-}) {
-  return (
-    capabilities.serverSelfUpdate !== undefined &&
-    (capabilities.serverSelfUpdate !== "desktop-managed" || capabilities.desktopAppUpdate === true)
-  );
-}
-
-/** The T3 Code version on the environment, a release check and the update itself. */
+/** The Convene version on the environment, a release check and the update itself. */
 export function ServerUpdateSection(props: {
   readonly environmentId: EnvironmentId;
   readonly connected: boolean;
@@ -239,11 +231,12 @@ export function ServerUpdateSection(props: {
     : props.connected &&
       canMaintain &&
       capabilities !== undefined &&
-      supportsEnvironmentUpdate(capabilities);
+      supportsConveneServerUpdate(capabilities);
 
   const runCheck = async () => {
     if (busy !== null || running) return;
     setBusy("check");
+    setCheck(null);
     setError(null);
     setNotice(null);
     let fromVersion = version;
@@ -256,6 +249,11 @@ export function ServerUpdateSection(props: {
       if (described._tag !== "Success") {
         setBusy(null);
         setError(failureText(described, mNow));
+        return;
+      }
+      if (!supportsConveneServerUpdate(described.value.capabilities)) {
+        setBusy(null);
+        setError(mNow(msg`Build Convene from source at ${{ url: CONVENE_SOURCE_URL }}`));
         return;
       }
       fromVersion = described.value.serverVersion;
@@ -292,15 +290,17 @@ export function ServerUpdateSection(props: {
         ? m(msg("Installing update…"))
         : m(msg("Downloading update…"))
     : props.outdated && release === null
-      ? m(msg`This app needs a newer version of ${{ product: "T3 Code" }} on this machine.`)
+      ? m(msg`This app needs a newer version of ${{ product: "Convene" }} on this machine.`)
       : release === null
         ? null
         : release.targetVersion === null
           ? m(msg("You are up to date."))
-          : m(msg`Version ${{ version: release.targetVersion }} is available.`);
+          : m(
+              msg`Version ${{ version: release.targetVersion }} was published. This host checks for a matching build when you update.`,
+            );
 
   return (
-    <GroupedSection title="T3 Code">
+    <GroupedSection title={m(msg("Updates"))}>
       <TextBlock
         title={version === null ? m(msg("Update required")) : m(msg`Version ${{ version }}`)}
         lines={[
@@ -310,7 +310,10 @@ export function ServerUpdateSection(props: {
           updatesDenial,
           updatesDenial === undefined ? status : undefined,
           notice,
-          capabilities?.serverSelfUpdate === "desktop-managed"
+          release?.targetVersion && !canUpdate && updatesDenial === undefined
+            ? m(msg`Build Convene from source at ${{ url: CONVENE_SOURCE_URL }}`)
+            : undefined,
+          capabilities?.conveneReleases && capabilities.serverSelfUpdate === "desktop-managed"
             ? m(msg("The desktop app on this machine closes and relaunches to update."))
             : undefined,
         ]}

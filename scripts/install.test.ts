@@ -21,6 +21,7 @@ describe.skipIf(HostProcess.Platform.defaultValue() !== "linux")("installer chan
   it.each([
     // regression: #32897
     ["stable", "1.2.3", 1],
+    ["stable", "missing", 0],
     ["preview", "1.2.4-preview.20261019.50", 0],
   ])("finds %s %s behind nightlies and %i HTTP 504s", async (channel, version, failures) => {
     const root = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "t3-install-index-"));
@@ -29,22 +30,25 @@ describe.skipIf(HostProcess.Platform.defaultValue() !== "linux")("installer chan
       if (failures-- > 0) return response.writeHead(504).end();
       const url = new URL(request.url ?? "/", "http://fixture");
       const body =
-        url.pathname === "/pingdotgg/t3code/releases/latest" &&
-        request.headers.accept === "application/json"
-          ? { tag_name: "v1.2.3" }
-          : url.pathname === "/repos/pingdotgg/t3code/releases"
-            ? { "1": nightlies, "2": [{ tag_name: `v${version}` }, { tag_name: "v1.2.3" }] }[
-                url.searchParams.get("page") ?? ""
-              ]
-            : undefined;
+        url.pathname === "/repos/agentivlabs/convene/releases"
+          ? { "1": nightlies, "2": [{ tag_name: `v${version}` }, { tag_name: "v1.2.3" }] }[
+              url.searchParams.get("page") ?? ""
+            ]
+          : undefined;
       if (body === undefined) response.statusCode = 404;
-      // The API pretty-prints and the installer reads it line by line.
-      response.end(JSON.stringify(body ?? [], null, 2));
+      response.end(JSON.stringify(version === "missing" ? [] : (body ?? []), null, 2));
     });
     try {
       // An existing completed install isolates release resolution from archive downloads.
       await NodeFSP.mkdir(target, { recursive: true });
-      await NodeFSP.writeFile(NodePath.join(target, ".install-complete"), `${version}\n`);
+      await NodeFSP.writeFile(
+        NodePath.join(target, ".install-complete"),
+        NodePath.basename(target),
+      );
+      await NodeFSP.writeFile(NodePath.join(target, ".convene-install-complete"), `${version}\n`);
+      await NodeFSP.writeFile(NodePath.join(target, "t3"), `#!/bin/sh\necho 't3 v${version}'\n`, {
+        mode: 0o755,
+      });
       await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
       const address = server.address();
       if (!address || typeof address === "string") throw new Error("Expected a TCP listener");
@@ -76,8 +80,15 @@ describe.skipIf(HostProcess.Platform.defaultValue() !== "linux")("installer chan
           child.on("close", (code) => resolve({ code, output }));
         },
       );
-      expect(code, output).toBe(0);
-      expect(output).toContain(`Installed T3 Code ${version}`);
+      if (version === "missing") {
+        expect(code).not.toBe(0);
+        expect(output).toContain(
+          "No matching Convene release has been published. Build from source",
+        );
+      } else {
+        expect(code, output).toBe(0);
+        expect(output).toContain(`Installed Convene ${version}`);
+      }
     } finally {
       server.closeAllConnections();
       await new Promise<void>((resolve) => server.close(() => resolve()));
@@ -93,10 +104,30 @@ async function installOver(input: {
   readonly binDir: string;
   readonly env?: NodeJS.ProcessEnv;
   readonly cwd?: string;
+  readonly missingExecutable?: boolean;
+  readonly wrongVersion?: boolean;
 }) {
-  const target = NodePath.join(input.home, "runtime", "versions", "1.2.3");
+  // Use a real local executable with predictable --version output on Windows.
+  const windows = input.script === "install.ps1";
+  const version = windows && !input.wrongVersion ? process.versions.node : "1.2.3";
+  const target = NodePath.join(input.home, "runtime", "versions", version);
   await NodeFSP.mkdir(target, { recursive: true });
-  await NodeFSP.writeFile(NodePath.join(target, ".install-complete"), "1.2.3\n");
+  await NodeFSP.writeFile(NodePath.join(target, ".install-complete"), version);
+  await NodeFSP.writeFile(NodePath.join(target, ".convene-install-complete"), `${version}\n`);
+  if (!input.missingExecutable) {
+    if (windows) {
+      const executable = NodePath.join(target, "t3.exe");
+      if (!(await NodeFSP.stat(executable).catch(() => undefined))) {
+        await NodeFSP.copyFile(process.execPath, executable);
+      }
+    } else {
+      await NodeFSP.writeFile(
+        NodePath.join(target, "t3"),
+        `#!/bin/sh\n[ "$FORCE_COLOR" = 0 ] || exit 1\necho 't3 v${input.wrongVersion ? "1.2.2" : version}'\n`,
+        { mode: 0o755 },
+      );
+    }
+  }
   const installer = NodePath.resolve(import.meta.dirname, input.script);
   const [command, args] =
     input.script === "install.sh"
@@ -108,7 +139,7 @@ async function installOver(input: {
     env: {
       ...process.env,
       T3CODE_CHANNEL: "",
-      T3CODE_VERSION: "1.2.3",
+      T3CODE_VERSION: version,
       T3CODE_HOME: input.home,
       T3CODE_INSTALL_BIN_DIR: input.binDir,
       T3CODE_RELEASE_BASE_URL: "http://127.0.0.1:9",
@@ -125,6 +156,36 @@ describe.skipIf(HostProcess.Platform.defaultValue() !== "linux")("install.sh t3 
       const home = NodePath.join(root, "home");
       const binDir = NodePath.join(root, "bin");
       const link = NodePath.join(binDir, "t3");
+      const broken = await installOver({
+        script: "install.sh",
+        home,
+        binDir,
+        missingExecutable: true,
+      });
+      expect(broken.code).not.toBe(0);
+      expect(broken.output).toContain("no runnable executable");
+      await expect(NodeFSP.lstat(link)).rejects.toMatchObject({ code: "ENOENT" });
+      const executable = NodePath.join(broken.target, "t3");
+      const outside = NodePath.join(root, "outside");
+      await NodeFSP.writeFile(outside, '#!/bin/sh\ntouch "$0.ran"\necho 1.2.3\n', { mode: 0o755 });
+      await NodeFSP.symlink(outside, executable);
+      const linked = await installOver({
+        script: "install.sh",
+        home,
+        binDir,
+        missingExecutable: true,
+      });
+      expect(linked.code).not.toBe(0);
+      expect(linked.output).toContain("no runnable executable");
+      await expect(NodeFSP.lstat(`${executable}.ran`)).rejects.toMatchObject({ code: "ENOENT" });
+      await NodeFSP.unlink(executable);
+      const wrong = await installOver({ script: "install.sh", home, binDir, wrongVersion: true });
+      expect(wrong.code).not.toBe(0);
+      expect(wrong.output).toContain("version mismatch");
+      expect(await NodeFSP.readFile(NodePath.join(wrong.target, ".install-complete"), "utf8")).toBe(
+        "1.2.3",
+      );
+      await expect(NodeFSP.lstat(link)).rejects.toMatchObject({ code: "ENOENT" });
       await NodeFSP.mkdir(binDir, { recursive: true });
 
       await NodeFSP.writeFile(link, "#!/bin/sh\necho mine\n");
@@ -162,7 +223,16 @@ describe.skipIf(HostProcess.Platform.defaultValue() !== "linux")("install.sh t3 
 
       // An upgrade over an older version's link, written through a symlinked T3 home.
       await NodeFSP.rm(link);
-      await NodeFSP.symlink(NodePath.join(home, "runtime/versions/1.0.0/t3"), link);
+      const oldDir = NodePath.join(home, "runtime/versions/1.0.0");
+      const oldExe = NodePath.join(oldDir, "t3");
+      await NodeFSP.mkdir(oldDir, { recursive: true });
+      await NodeFSP.writeFile(oldExe, "upstream");
+      await NodeFSP.writeFile(NodePath.join(oldDir, ".install-complete"), "1.0.0");
+      await NodeFSP.symlink(oldExe, link);
+      const legacy = await installOver({ script: "install.sh", home, binDir });
+      expect(legacy.code).not.toBe(0);
+      expect(await NodeFSP.readlink(link)).toBe(oldExe);
+      await NodeFSP.writeFile(NodePath.join(oldDir, ".convene-install-complete"), "1.0.0");
       await NodeFSP.symlink(home, NodePath.join(root, "alias"));
       const upgrade = await installOver({
         script: "install.sh",
@@ -196,7 +266,7 @@ describe.skipIf(HostProcess.Platform.defaultValue() !== "linux")("install.sh t3 
         env: { HOME: root, PATH: `${binDir}/:/usr/bin:/bin` },
       });
       expect(slashed.code, slashed.output).toBe(0);
-      expect(slashed.output).toContain("Run t3 to use T3 Code here");
+      expect(slashed.output).toContain("Run t3 to use Convene here");
 
       // A relative folder is made absolute, so the PATH command never follows the working directory.
       const relative = await installOver({
@@ -223,10 +293,8 @@ describe.skipIf(HostProcess.Platform.defaultValue() !== "linux")("install.sh t3 
         home: `${home}//`,
         binDir: `${binDir}/`,
       });
-      expect(overDesktop.code, overDesktop.output).toBe(0);
-      expect(await NodeFSP.readFile(link, "utf8")).toBe(
-        launcherScript(NodePath.join(home, "runtime/versions/1.2.3/t3")),
-      );
+      expect(overDesktop.code).not.toBe(0);
+      expect(await NodeFSP.readlink(link)).toBe(NodePath.join(home, "bin/t3"));
     } finally {
       await NodeFSP.rm(root, { recursive: true, force: true });
     }
@@ -241,6 +309,22 @@ describe.skipIf(HostProcess.Platform.defaultValue() !== "win32")("install.ps1 t3
       const home = NodePath.join(root, "José", ".t3");
       const binDir = NodePath.join(root, "bin[t3]");
       const shim = NodePath.join(binDir, "t3.cmd");
+      const broken = await installOver({
+        script: "install.ps1",
+        home,
+        binDir,
+        missingExecutable: true,
+      });
+      expect(broken.code).not.toBe(0);
+      expect(broken.output).toContain("no runnable executable");
+      await expect(NodeFSP.lstat(shim)).rejects.toMatchObject({ code: "ENOENT" });
+      const wrong = await installOver({ script: "install.ps1", home, binDir, wrongVersion: true });
+      expect(wrong.code).not.toBe(0);
+      expect(wrong.output).toContain("version mismatch");
+      expect(await NodeFSP.readFile(NodePath.join(wrong.target, ".install-complete"), "utf8")).toBe(
+        "1.2.3",
+      );
+      await expect(NodeFSP.lstat(shim)).rejects.toMatchObject({ code: "ENOENT" });
       await NodeFSP.mkdir(binDir, { recursive: true });
 
       const desktopShim = '@echo off\r\n"C:\\Program Files\\T3 Code\\T3 Code.exe" "x" %*\r\n';
@@ -265,6 +349,14 @@ describe.skipIf(HostProcess.Platform.defaultValue() !== "win32")("install.ps1 t3
 
       const older = NodePath.join(home, "runtime", "versions", "1.0.0", "t3.exe");
       await NodeFSP.writeFile(shim, `@echo off\r\n"${older}" %*`, "utf8");
+      const oldDir = NodePath.dirname(older);
+      await NodeFSP.mkdir(oldDir, { recursive: true });
+      await NodeFSP.writeFile(older, "upstream");
+      await NodeFSP.writeFile(NodePath.join(oldDir, ".install-complete"), "1.0.0");
+      const legacy = await installOver({ script: "install.ps1", home, binDir });
+      expect(legacy.code).not.toBe(0);
+      expect(await NodeFSP.readFile(shim, "utf8")).toContain(older);
+      await NodeFSP.writeFile(NodePath.join(oldDir, ".convene-install-complete"), "1.0.0");
       const upgrade = await installOver({ script: "install.ps1", home, binDir });
       expect(upgrade.code, upgrade.output).toBe(0);
       expect(await NodeFSP.readFile(shim, "utf8")).toContain(
@@ -300,7 +392,7 @@ describe.skipIf(HostProcess.Platform.defaultValue() !== "win32")("install.ps1 t3
         env: { [pathKey]: `${binDir}\\;${process.env[pathKey] ?? ""}` },
       });
       expect(slashed.code, slashed.output).toBe(0);
-      expect(slashed.output).toContain("to use T3 Code here");
+      expect(slashed.output).toContain("to use Convene here");
       // The same when the install folder itself is given with a trailing separator.
       const bothSlashed = await installOver({
         script: "install.ps1",
@@ -309,7 +401,7 @@ describe.skipIf(HostProcess.Platform.defaultValue() !== "win32")("install.ps1 t3
         env: { [pathKey]: `${binDir}\\;${process.env[pathKey] ?? ""}` },
       });
       expect(bothSlashed.code, bothSlashed.output).toBe(0);
-      expect(bothSlashed.output).toContain("to use T3 Code here");
+      expect(bothSlashed.output).toContain("to use Convene here");
     } finally {
       await NodeFSP.rm(root, { recursive: true, force: true });
     }
@@ -341,6 +433,7 @@ describe.skipIf(HostProcess.Platform.defaultValue() !== "linux")("installer chec
           await NodeFSP.mkdir(tools);
           for (const command of [
             "sh",
+            "cat",
             "uname",
             "tar",
             "gzip",
@@ -354,6 +447,7 @@ describe.skipIf(HostProcess.Platform.defaultValue() !== "linux")("installer chec
             "ln",
             "chmod",
             "sed",
+            "tr",
             checksumTool,
           ]) {
             const executable = NodeChildProcess.execFileSync(
@@ -366,7 +460,7 @@ describe.skipIf(HostProcess.Platform.defaultValue() !== "linux")("installer chec
           await NodeFSP.mkdir(NodePath.join(root, stem));
           await NodeFSP.writeFile(
             NodePath.join(root, stem, "t3"),
-            "#!/bin/sh\necho 't3 v1.2.3'\n",
+            "#!/bin/sh\n[ \"$FORCE_COLOR\" != 1 ] || exit 9\necho 't3 v1.2.3'\n",
             { mode: 0o755 },
           );
           const archivePath = NodePath.join(root, archiveName);
@@ -375,8 +469,8 @@ describe.skipIf(HostProcess.Platform.defaultValue() !== "linux")("installer chec
           const digest = NodeCrypto.createHash("sha256").update(archive).digest("hex");
           server.on("request", (request, response) => {
             response.end(
-              request.url?.endsWith("/SHA256SUMS")
-                ? `${validChecksum ? digest : "0".repeat(64)}  ${archiveName}\n`
+              request.url?.endsWith("/SHA256SUMS?sig=test%2Fkey")
+                ? `${validChecksum ? digest : "0".repeat(64)}\t*${archiveName}\r\n`
                 : archive,
             );
           });
@@ -392,10 +486,11 @@ describe.skipIf(HostProcess.Platform.defaultValue() !== "linux")("installer chec
                   env: {
                     ...process.env,
                     PATH: tools,
+                    FORCE_COLOR: "1",
                     T3CODE_VERSION: version,
                     T3CODE_HOME: home,
                     T3CODE_INSTALL_BIN_DIR: NodePath.join(root, "bin"),
-                    T3CODE_RELEASE_BASE_URL: `http://127.0.0.1:${address.port}`,
+                    T3CODE_RELEASE_BASE_URL: `http://127.0.0.1:${address.port}/?sig=test%2Fkey`,
                   },
                   stdio: ["ignore", "pipe", "pipe"],
                 },
@@ -414,6 +509,12 @@ describe.skipIf(HostProcess.Platform.defaultValue() !== "linux")("installer chec
               await NodeFSP.readFile(NodePath.join(versions, version, ".install-complete"), "utf8"),
             ).toBe("1.2.3\n");
             expect(
+              await NodeFSP.readFile(
+                NodePath.join(versions, version, ".convene-install-complete"),
+                "utf8",
+              ),
+            ).toBe("1.2.3\n");
+            expect(
               NodeChildProcess.execFileSync(NodePath.join(root, "bin/t3"), ["--version"], {
                 encoding: "utf8",
               }).trim(),
@@ -421,7 +522,7 @@ describe.skipIf(HostProcess.Platform.defaultValue() !== "linux")("installer chec
           } else {
             expect(code).not.toBe(0);
             expect(output).toContain("checksum mismatch");
-            expect(output).not.toContain("Installed T3 Code");
+            expect(output).not.toContain("Installed Convene");
             expect(await NodeFSP.readdir(versions)).toEqual([]);
           }
         } finally {

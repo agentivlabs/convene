@@ -2,7 +2,8 @@ import { useGT, useMessages } from "gt-react-native";
 import { useAtom, useAtomValue } from "@effect/atom-react";
 import { serverUpdateFailureText } from "@t3tools/client-runtime/state/server";
 import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
-import type { EnvironmentId } from "@t3tools/contracts";
+import { supportsConveneServerUpdate, type EnvironmentId } from "@t3tools/contracts";
+import { CONVENE_SOURCE_URL } from "@t3tools/shared/cliRelease";
 import { AsyncResult } from "effect/reactivity";
 import { useState } from "react";
 import { View } from "react-native";
@@ -49,6 +50,9 @@ export function OutdatedServerUpdateSection({
     startCheck(async () => {
       const description = await describe(environmentId);
       if (AsyncResult.isFailure(description)) throw squashAtomCommandFailure(description);
+      if (!supportsConveneServerUpdate(description.value.capabilities)) {
+        throw new Error(gt`Build Convene from source at ${{ url: CONVENE_SOURCE_URL }}`);
+      }
       return description.value.serverVersion;
     });
   }
@@ -58,7 +62,7 @@ export function OutdatedServerUpdateSection({
     if (busy || !release || !targetVersion) return;
     Dialog.alert(
       gt`Update ${{ environment: label }}?`,
-      gt`Install ${{ product: "T3 Code" }} ${{ version: targetVersion }}. ${{ product: "T3 Code" }} restarts on that machine and reconnects. Running threads may be interrupted.`,
+      gt`Install ${{ product: "Convene" }} ${{ version: targetVersion }}. ${{ product: "Convene" }} restarts on that machine and reconnects. Running threads may be interrupted.`,
       [
         { text: gt`Cancel`, style: "cancel" },
         {
@@ -77,7 +81,7 @@ export function OutdatedServerUpdateSection({
   }
 
   return (
-    <SettingsSection title="T3 Code">
+    <SettingsSection title={gt`Updates`}>
       <View className="gap-1 p-4">
         <Text className="text-base text-foreground">
           {release ? gt`Version ${{ version: release.fromVersion }}` : gt`Update required`}
@@ -91,9 +95,9 @@ export function OutdatedServerUpdateSection({
                 : gt`Downloading update…`
             : release
               ? release.targetVersion
-                ? gt`Version ${{ version: release.targetVersion }} is available.`
+                ? gt`Version ${{ version: release.targetVersion }} was published. This host checks for a matching build when you update.`
                 : gt`No newer version is available yet.`
-              : gt`This app needs a newer version of ${{ product: "T3 Code" }} on this machine.`}
+              : gt`This app needs a newer version of ${{ product: "Convene" }} on this machine.`}
         </Text>
         {error || state.status === "failed" ? (
           <Text selectable accessibilityRole="alert" className="text-sm text-danger-foreground">

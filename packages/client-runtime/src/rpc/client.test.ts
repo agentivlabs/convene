@@ -29,7 +29,14 @@ import {
 import * as EnvironmentSupervisor from "../connection/supervisor.ts";
 import * as RpcSession from "../rpc/session.ts";
 import type { WsRpcProtocolClient } from "../rpc/protocol.ts";
-import { runStream, subscribe, refreshVcsBranch } from "./client.ts";
+import {
+  runStream,
+  subscribe,
+  refreshVcsBranch,
+  requestInSession,
+  runStreamInSession,
+  RpcPermissionGuard,
+} from "./client.ts";
 
 const TARGET = new PrimaryConnectionTarget({
   environmentId: EnvironmentId.make("environment-1"),
@@ -506,5 +513,56 @@ it.effect.each([true, false])(
         ),
       ).toBeUndefined();
       expect(inputs).toEqual(supported ? [{ cwd: "/repo" }] : []);
+    }),
+);
+
+it.effect.each([true, false])(
+  "checks Convene release support on the sending session (%s)",
+  (supported) =>
+    Effect.gen(function* () {
+      const { supervisor } = yield* makeHarness();
+      const calls: string[] = [];
+      const client = {
+        [WS_METHODS.serverGetNpmRelease]: () => {
+          calls.push("lookup");
+          return Effect.succeed(null);
+        },
+        [WS_METHODS.serverUpdateServer]: () => {
+          calls.push("update");
+          return Effect.void;
+        },
+        [WS_METHODS.serverUpdateServerWithProgress]: () => {
+          calls.push("stream");
+          return Stream.empty;
+        },
+      } as unknown as WsRpcProtocolClient;
+      const active = {
+        ...session(client),
+        initialConfig: Effect.succeed({
+          environment: {
+            capabilities: {
+              npmReleaseLookup: true,
+              serverSelfUpdate: "boot-service",
+              ...(supported ? { conveneReleases: true } : {}),
+            },
+          },
+        } as ServerConfig),
+      };
+      const input = { targetVersion: "1.2.3" };
+      const result = yield* Effect.all([
+        requestInSession(active, WS_METHODS.serverGetNpmRelease, { spec: "latest" }).pipe(
+          Effect.isSuccess,
+        ),
+        requestInSession(active, WS_METHODS.serverUpdateServer, input).pipe(Effect.isSuccess),
+        runStreamInSession(active, WS_METHODS.serverUpdateServerWithProgress, input).pipe(
+          Stream.runDrain,
+          Effect.isSuccess,
+        ),
+      ]).pipe(
+        Effect.provideService(EnvironmentSupervisor.EnvironmentSupervisor, supervisor),
+        Effect.provideService(RpcPermissionGuard, { authorize: () => Effect.void }),
+      );
+      expect(result).toEqual([supported, supported, supported]);
+      expect(calls).toEqual(supported ? ["lookup", "update", "stream"] : []);
     }),
 );

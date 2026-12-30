@@ -15,7 +15,7 @@ import { CliError } from "effect/cli";
 import { HttpClient } from "effect/http";
 import * as Schema from "effect/Schema";
 
-import { CLI_RELEASE_BASE_URL_ENV } from "@t3tools/shared/cliRelease";
+import { CLI_RELEASE_BASE_URL_ENV, NO_CLI_RELEASE } from "@t3tools/shared/cliRelease";
 
 import * as ServerConfig from "../config.ts";
 import * as ProcessRunner from "../processRunner.ts";
@@ -33,6 +33,7 @@ import {
 } from "../serviceLauncher.ts";
 import {
   ensurePinnedRuntimeInstalled,
+  isUnpublishedRelease,
   launcherOwnsVersionsDir,
   pinnedRuntimePaths,
   pinnedRuntimeVersionsDir,
@@ -657,6 +658,7 @@ export class BootServiceCommandError extends Schema.TaggedError<BootServiceComma
   },
 ) {
   override get message(): string {
+    if (isUnpublishedRelease(this.cause)) return NO_CLI_RELEASE;
     return this.exitCode === undefined
       ? `Background setup failed while ${this.step}.`
       : `Background setup failed while ${this.step} (exit code ${this.exitCode}).`;
@@ -685,8 +687,8 @@ type BootServiceProblem = typeof BootServiceProblem.Type;
 export function formatBootServiceProblem(
   problem: BootServiceProblem,
   commands: { readonly install: string; readonly restart: string } = {
-    install: "t3 service install",
-    restart: "t3 service restart",
+    install: "node apps/server/dist/bin.mjs service install",
+    restart: "node apps/server/dist/bin.mjs service restart",
   },
 ): string {
   switch (problem) {
@@ -749,7 +751,7 @@ export class BootServiceOtherBaseDirError extends Schema.TaggedError<BootService
   },
 ) {
   override get message(): string {
-    return `The T3 Code service on this machine serves ${this.installedBaseDir}, not ${this.baseDir}. Pass ${formatBootServiceBaseDirOption(this.installedBaseDir)} to manage it, or run \`t3 service uninstall ${formatBootServiceBaseDirOption(this.installedBaseDir)}\` first to move it; both data directories are kept.`;
+    return `The T3 Code service on this machine serves ${this.installedBaseDir}, not ${this.baseDir}. Pass ${formatBootServiceBaseDirOption(this.installedBaseDir)} to manage it, or first uninstall that service with its own CLI to move it; both data directories are kept.`;
   }
 
   // A refusal the user fixes by rerunning, so the CLI prints the message, not a stack trace.
@@ -1703,9 +1705,12 @@ export const make = Effect.fn("cloud.boot_service.make")(function* (input: {
             entryExists && Option.isSome(sentinel) && sentinel.value.trim() === input.cliVersion,
         ),
       );
-    const [unit, runtimeIsCurrent, launcherIsCurrent, stateText] = yield* Effect.all([
+    const [unit, runtimeIsCurrent, provenance, launcherIsCurrent, stateText] = yield* Effect.all([
       readUnit(),
       runtimeCurrent(runtimePaths),
+      fs
+        .readFileString(path.join(runtimePaths.versionDir, ".convene-install-complete"))
+        .pipe(Effect.option),
       runtimeCurrent(launcherPaths),
       fs.readFileString(statePath).pipe(Effect.option),
     ]);
@@ -1743,6 +1748,7 @@ export const make = Effect.fn("cloud.boot_service.make")(function* (input: {
         !(manager.kind === "systemd" && systemdUnsafeValue(planForUnit(unit))) &&
         normalizeUnit(thisHomeUnit) === normalizeUnit(manager.render(planForUnit(unit))) &&
         runtimeIsCurrent &&
+        Option.getOrUndefined(provenance)?.trim() === input.cliVersion &&
         launcherIsCurrent &&
         state?.activeVersion === input.cliVersion &&
         state?.update?.status !== "pending",

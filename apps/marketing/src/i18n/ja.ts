@@ -78,15 +78,14 @@ export const ja: Messages = {
     browseSource: "ソースを見る",
     ctaTitle: "あなたのエージェントに、ターミナルよりふさわしい場所を。",
     ctaSub:
-      "T3 Code は無料、オープンソースで、高速です。インストールしたら、お使いのハーネスをつなぐだけ。すぐに仕事に取り掛かれます。",
+      "Convene は無料、オープンソースで、高速です。インストールしたら、お使いのハーネスをつなぐだけ。すぐに仕事に取り掛かれます。",
     otherPlatforms: "ほかのプラットフォーム",
   },
   download: {
-    title: "T3 Code をダウンロード（macOS、Windows、Linux）| T3 Code",
-    description:
-      "公式の T3 Code デスクトップアプリ（macOS、Windows、Linux）や、iOS・Android アプリをダウンロードできます。公式のダウンロードサイトは t3.codes だけです。",
+    title: "Convene をダウンロード",
+    description: "ソースから Convene をビルド",
     breadcrumb: "ダウンロード",
-    heading: "T3 Code をダウンロード",
+    heading: "Convene をダウンロード",
     channelLabel: "リリースチャンネル",
     stable: "安定版",
     nightly: "Nightly",
@@ -97,10 +96,11 @@ export const ja: Messages = {
     mobile: "モバイル",
     iphoneIpad: "iPhone と iPad",
     terminal: "ターミナル",
-    tryOnce: "インストールせずに試すなら：",
+    buildFromSource: "ソースから Convene をビルド",
+    noRelease: "該当する Convene のリリースは公開されていません。ソースから Convene をビルド",
     allBuilds: "すべてのビルド：{link}",
     releasesPage: "GitHub のリリースページ",
     builtAgo: "{age}にビルド",
-    releasesFallback: "リリース",
+    releasesFallback: "リリースを確認できませんでした。GitHub で確認",
   },
 };

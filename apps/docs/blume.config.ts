@@ -39,7 +39,7 @@ export default defineConfig({
   content: { root: DOCS_ROOT },
   navigation: {
     sidebar: sidebarFromReadme(),
-    actions: [{ href: "https://t3.codes/download", label: "Download" }],
+    actions: [{ href: "https://github.com/agentivlabs/convene#from-source", label: "Download" }],
     // The footer lists GitHub as a text link, like t3.codes.
     repo: false,
   },
@@ -49,15 +49,7 @@ export default defineConfig({
     links: [
       { label: "GitHub", href: "https://github.com/pingdotgg/t3code" },
       { label: "Discord", href: "https://discord.gg/jn4EGJjrvv" },
-      { label: "Download", href: "https://t3.codes/download" },
-      {
-        label: "iOS app",
-        href: "https://apps.apple.com/us/app/t3-code-remote-claude-more/id6787819824",
-      },
-      {
-        label: "Android app",
-        href: "https://play.google.com/store/apps/details?id=com.t3tools.t3code",
-      },
+      { label: "Download", href: "https://github.com/agentivlabs/convene#from-source" },
       { label: "Terms", href: "https://t3.codes/terms-of-service" },
       { label: "Privacy", href: "https://t3.codes/privacy-policy" },
       { label: "Security", href: "https://t3.codes/security-policy" },

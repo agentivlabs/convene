@@ -13,9 +13,7 @@ import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 
 import packageJson from "../../package.json" with { type: "json" };
 import {
-  generatedWindowsShimTarget,
-  isVersionExecutable,
-  readPosixLauncherTarget,
+  isConveneLauncher,
   recordPinnedRuntimeLauncher,
   writePosixLauncher,
 } from "../cloud/pinnedRuntime.ts";
@@ -60,14 +58,14 @@ export const installCli = Effect.fn("cli.install.install")(function* () {
   if (Option.isNone(runtime)) {
     return yield* new CliInstallError({
       reason:
-        "Only a standalone Convene runtime can install itself. Build from https://github.com/agentivlabs/convene, or use Settings in the desktop app.",
+        "Only a standalone Convene runtime can install itself. Build from source at https://github.com/agentivlabs/convene#from-source.",
     });
   }
   const { executable, versionsDir, runtimeDir } = runtime.value;
   // cmd.exe expands `%` and reads the shim in the OEM code page, so such a path would not run.
   if (windows && /[%\u0080-\uffff]/.test(executable)) {
     return yield* new CliInstallError({
-      reason: `A t3.cmd cannot run ${executable}, because the path has % or non-ASCII characters. Keep using npx t3.`,
+      reason: `A t3.cmd cannot run ${executable}, because the path has % or non-ASCII characters. Run this executable directly.`,
     });
   }
   // Absolute, so the PATH hint never adds a folder that changes with the working directory.
@@ -78,54 +76,9 @@ export const installCli = Effect.fn("cli.install.install")(function* () {
   const link = path.join(binDir, name);
   const failed = (reason: string) => (cause: unknown) => new CliInstallError({ reason, cause });
 
-  // Resolve fully so a link through a symlinked T3 home still counts as ours; a dangling one
-  // (a pruned version) falls back to its own text.
-  const realVersionsDir = yield* fs
-    .realPath(versionsDir)
-    .pipe(Effect.orElseSucceed(() => versionsDir));
-  const current = windows
-    ? yield* fs.readFileString(link).pipe(
-        Effect.map(generatedWindowsShimTarget),
-        Effect.flatMap((target) =>
-          target === undefined
-            ? Effect.undefined
-            : fs.realPath(target).pipe(Effect.orElseSucceed(() => target)),
-        ),
-        Effect.option,
-      )
-    : yield* fs.readLink(link).pipe(
-        Effect.flatMap((target) =>
-          fs.realPath(link).pipe(Effect.orElseSucceed(() => path.resolve(binDir, target))),
-        ),
-        // Not a link: the script this command and the install scripts write.
-        Effect.catch(() =>
-          readPosixLauncherTarget(link).pipe(
-            Effect.flatMap((target) =>
-              target === undefined
-                ? Effect.undefined
-                : fs.realPath(target).pipe(Effect.orElseSucceed(() => target)),
-            ),
-          ),
-        ),
-        Effect.option,
-        Effect.map(Option.filter((target) => target !== undefined)),
-      );
   // A dangling symlink is occupied too: writing the shim would follow it.
-  const occupied =
-    Option.isSome(current) ||
-    (yield* fs.exists(link)) ||
-    Option.isSome(yield* fs.readLink(link).pipe(Effect.option));
-  if (
-    occupied &&
-    !(
-      Option.isSome(current) &&
-      current.value !== undefined &&
-      (isVersionExecutable(path, versionsDir, current.value) ||
-        isVersionExecutable(path, realVersionsDir, current.value) ||
-        // This home's desktop launcher, which install.sh also replaces.
-        current.value === path.join(path.dirname(runtimeDir), "bin", name))
-    )
-  ) {
+  const occupied = (yield* fs.exists(link)) || (yield* fs.readLink(link).pipe(Effect.isSuccess));
+  if (occupied && !(yield* isConveneLauncher(link, versionsDir))) {
     return yield* new CliInstallError({
       reason: `Another t3 is already at ${link}. Remove it, then run this again.`,
     });

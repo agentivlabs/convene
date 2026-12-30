@@ -580,6 +580,9 @@ export function createPreviewFramePainter(
   };
 }
 
+const setupFallback =
+  'sudo "${CONVENE_CLI:?Set CONVENE_CLI to the Convene executable}" browser setup';
+
 const decodeHostSetup = (reason: string): PreviewStreamHostSetup => {
   try {
     const value = JSON.parse(reason) as Partial<PreviewStreamHostSetup>;
@@ -587,10 +590,18 @@ const decodeHostSetup = (reason: string): PreviewStreamHostSetup => {
       (value.need === "sandbox" || value.need === "libraries") &&
       typeof value.command === "string"
     ) {
-      return { need: value.need, command: value.command };
+      return {
+        need: value.need,
+        command: /\b(?:npx|bunx|pnpm dlx) t3(?:@| )/.test(value.command)
+          ? setupFallback
+          : value.command,
+      };
     }
   } catch {}
-  return { need: "sandbox", command: "sudo npx t3 browser setup" };
+  return {
+    need: "sandbox",
+    command: setupFallback,
+  };
 };
 
 export const previewStreamHostSetupMessage = (

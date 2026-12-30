@@ -3,8 +3,19 @@ import * as Schema from "effect/Schema";
 
 import { compareSemverVersions } from "./semver.ts";
 
-const CLI_RELEASE_REPOSITORY = "pingdotgg/t3code";
-export const CLI_RELEASES_PAGE_URL = `https://github.com/${CLI_RELEASE_REPOSITORY}/releases`;
+export const CLI_RELEASE_REPOSITORY = "agentivlabs/convene";
+export const CONVENE_SOURCE_URL = `https://github.com/${CLI_RELEASE_REPOSITORY}#from-source`;
+export const NO_CLI_RELEASE = `No matching Convene release has been published. Build from source at ${CONVENE_SOURCE_URL}`;
+
+export const CliReleaseIndex = Schema.Array(
+  Schema.Struct({
+    tag_name: Schema.NonEmptyString,
+    draft: Schema.optionalKey(Schema.Boolean),
+    prerelease: Schema.optionalKey(Schema.Boolean),
+  }),
+);
+
+const CLI_RELEASES_PAGE_URL = `https://github.com/${CLI_RELEASE_REPOSITORY}/releases`;
 export const CLI_RELEASE_CHECKSUMS_FILE = "SHA256SUMS";
 export const CLI_RELEASE_BASE_URL_ENV = "T3CODE_RELEASE_BASE_URL";
 
@@ -48,7 +59,7 @@ export function cliReleaseDownloadBaseUrl(
   version: string,
   baseUrl: string | undefined = CLI_RELEASE_DEFAULT_BASE_URL,
 ): string {
-  return `${(baseUrl?.trim() || CLI_RELEASE_DEFAULT_BASE_URL).replace(/\/+$/, "")}/v${version}`;
+  return releaseAssetUrl(baseUrl?.trim() || CLI_RELEASE_DEFAULT_BASE_URL, `v${version}`);
 }
 
 /** `segments` added to `baseUrl`'s path, keeping its query, such as a signed mirror URL's token. */
@@ -105,8 +116,8 @@ export function desktopUpdateChannelOf(version: string): "latest" | "nightly" {
 
 export function desktopDownloadPage(channel: "latest" | "nightly"): string {
   return channel === "nightly"
-    ? "https://t3.codes/download?channel=nightly"
-    : "https://t3.codes/download";
+    ? `${CLI_RELEASES_PAGE_URL}?q=nightly&expanded=true`
+    : CLI_RELEASES_PAGE_URL;
 }
 
 /**
@@ -144,16 +155,16 @@ export function cliReleaseIndexPageUrl(page: number, pageSize = 100): string {
 
 /** Draft assets are not publicly downloadable; include them only when authenticated. */
 export function newestCliReleaseVersion(
-  releases: ReadonlyArray<{
-    readonly tag_name: string;
-    readonly draft?: boolean | undefined;
-  }>,
+  releases: typeof CliReleaseIndex.Type,
   channel: CliReleaseChannel,
   options?: { readonly includeDrafts?: boolean },
 ): string | undefined {
   for (const release of releases) {
     if (release.draft && options?.includeDrafts !== true) continue;
-    const version = /^v(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)$/.exec(release.tag_name)?.[1];
+    if (channel === "stable" && release.prerelease) continue;
+    const version = /^v(\d+\.\d+\.\d+(?:-(?:nightly|preview)\.\d{8}\.\d+)?)$/.exec(
+      release.tag_name,
+    )?.[1];
     if (version === undefined) continue;
     if (cliReleaseChannelOf(version) === channel) return version;
   }
@@ -165,7 +176,7 @@ const NpmReleaseMigrationManifest = Schema.Struct({
 });
 const decodeNpmReleaseMigrationManifest = Schema.decodeUnknownOption(NpmReleaseMigrationManifest);
 
-/** Highest database migration a release's server knows, from its npm `t3` manifest. */
+/** Reads the migration recorded by the launcher build. GitHub tags alone cannot verify it. */
 export function npmReleaseDatabaseMigration(manifest: unknown): number | undefined {
   return Option.getOrUndefined(decodeNpmReleaseMigrationManifest(manifest))?.t3code
     .databaseMigration;

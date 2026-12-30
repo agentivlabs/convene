@@ -3922,12 +3922,12 @@
     " en esta máquina."
   ],
   "a15257510a1a91f5": "Está todo actualizado.",
-  "9b6270295aed9be3": [
-    "La versión ",
+  "a4d04e969aab83b2": [
+    "Se publicó la versión ",
     [
       "version"
     ],
-    " está disponible."
+    ". Al actualizar, este equipo comprobará si hay una compilación compatible."
   ],
   "4a5322248e3eb6a1": "Actualización necesaria",
   "df0efc81cb7bcfa1": [
@@ -5369,12 +5369,11 @@
     " con la que esta cuenta tiene la sesión iniciada."
   ],
   "5b811fe10c8da6b8": "Aún no disponible",
-  "fc230b458d2e6847": [
-    "No se encontró ninguna versión ",
+  "e6cd78756e40a1a3": [
+    "No se ha publicado una versión compatible de Convene. Compila desde el código fuente siguiendo las instrucciones de ",
     [
-      "channel"
-    ],
-    "."
+      "url"
+    ]
   ],
   "eef2e73fa6620cea": "fijado por el fork de Markdown",
   "5da8957fc626070a": [
@@ -13657,12 +13656,11 @@
   "9e0bfb0117e752dd": "La URL del entorno no es válida.",
   "78b74c9039fcde9a": "Solo se pueden editar los entornos bearer guardados.",
   "3aebd53b885b54da": "La credencial bearer guardada no está disponible.",
-  "b621c5f18bf15dbe": [
-    "Actualiza Convene en ",
+  "39ab08158617a464": [
+    "Compila Convene desde el código fuente siguiendo las instrucciones en ",
     [
-      "host"
-    ],
-    " manualmente; no puede actualizarse solo."
+      "url"
+    ]
   ],
   "eb5348123c451d7e": [
     [
@@ -21047,14 +21045,6 @@
       "version"
     ],
     ". El servidor se reiniciará y se volverá a conectar. Los hilos en ejecución pueden interrumpirse."
-  ],
-  "cc6d88f9820517a8": "Actualiza la app de escritorio en esta máquina.",
-  "41b67c1c5549c994": [
-    "Actualiza y reinicia ",
-    [
-      "product"
-    ],
-    " en esta máquina."
   ],
   "3ca016f9b59fd6a9": "Estado de los proveedores actualizado.",
   "765b349b61bb515d": "Este entorno ya no está guardado en este dispositivo.",

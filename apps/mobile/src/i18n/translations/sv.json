@@ -3925,12 +3925,12 @@
     " på den här datorn."
   ],
   "a15257510a1a91f5": "Du har den senaste versionen.",
-  "9b6270295aed9be3": [
+  "a4d04e969aab83b2": [
     "Version ",
     [
       "version"
     ],
-    " är tillgänglig."
+    " har publicerats. Vid uppdatering söker värddatorn efter ett kompatibelt bygge."
   ],
   "4a5322248e3eb6a1": "Uppdatering krävs",
   "df0efc81cb7bcfa1": [
@@ -5373,12 +5373,11 @@
     "-konfigurationsmappen som kontot är inloggat med."
   ],
   "5b811fe10c8da6b8": "Inte tillgängligt än",
-  "fc230b458d2e6847": [
-    "Ingen ",
+  "e6cd78756e40a1a3": [
+    "Ingen matchande version av Convene har publicerats. Bygg från källkod enligt anvisningarna på ",
     [
-      "channel"
-    ],
-    "-version hittades."
+      "url"
+    ]
   ],
   "eef2e73fa6620cea": "fäst av markdown-forken",
   "5da8957fc626070a": [
@@ -13641,12 +13640,11 @@
   "9e0bfb0117e752dd": "Miljöns URL är ogiltig.",
   "78b74c9039fcde9a": "Bara sparade bearer-miljöer kan redigeras.",
   "3aebd53b885b54da": "Den sparade bearer-uppgiften är inte tillgänglig.",
-  "b621c5f18bf15dbe": [
-    "Uppdatera Convene på ",
+  "39ab08158617a464": [
+    "Bygg Convene från källkod enligt anvisningarna på ",
     [
-      "host"
-    ],
-    " manuellt; det kan inte uppdatera sig självt."
+      "url"
+    ]
   ],
   "eb5348123c451d7e": [
     [
@@ -20989,14 +20987,6 @@
       "version"
     ],
     ". Servern startar om och återansluter. Pågående trådar kan avbrytas."
-  ],
-  "cc6d88f9820517a8": "Uppdatera skrivbordsappen på den här datorn.",
-  "41b67c1c5549c994": [
-    "Uppdatera och starta om ",
-    [
-      "product"
-    ],
-    " på den här datorn."
   ],
   "3ca016f9b59fd6a9": "Leverantörsstatusen uppdaterades.",
   "765b349b61bb515d": "Miljön är inte längre sparad på den här enheten.",

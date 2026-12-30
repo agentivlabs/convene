@@ -37,7 +37,7 @@ function machine(
         serverVersion,
         capabilities: {
           repositoryIdentity: true,
-          ...(selfUpdate ? { serverSelfUpdate: selfUpdate } : {}),
+          ...(selfUpdate ? { conveneReleases: true, serverSelfUpdate: selfUpdate } : {}),
           ...(selfUpdate === "desktop-managed"
             ? { desktopAppUpdate: true, desktopAppChannelSwitch: true }
             : {}),
@@ -61,7 +61,11 @@ function withoutDesktopControl(base: UpdateEverythingMachine): UpdateEverythingM
       ...base.serverConfig!,
       environment: {
         ...base.serverConfig!.environment,
-        capabilities: { repositoryIdentity: true, serverSelfUpdate: "desktop-managed" },
+        capabilities: {
+          repositoryIdentity: true,
+          conveneReleases: true,
+          serverSelfUpdate: "desktop-managed",
+        },
       },
     },
   };
@@ -80,6 +84,33 @@ describe("resolveFleetTargetVersion", () => {
 });
 
 describe("collectServerUpdateTargets", () => {
+  it("skips an older boot service that can only install upstream releases", () => {
+    const service = machine("legacy", "0.0.40", "boot-service");
+    const config = service.serverConfig!;
+    const legacy = {
+      ...service,
+      serverConfig: {
+        ...config,
+        environment: {
+          ...config.environment,
+          capabilities: {
+            repositoryIdentity: true,
+            serverSelfUpdate: "boot-service" as const,
+            serverUpdateStaging: true,
+          },
+        },
+      },
+    };
+    expect(collectServerUpdateTargets([legacy], "0.0.50").targets).toEqual([]);
+    expect(
+      collectChannelSwitchTargets([legacy], {
+        version: "0.0.50",
+        channel: "latest",
+        databaseMigration: 1,
+      }).targets,
+    ).toEqual([]);
+  });
+
   it("updates remote servers that can move to the target and names every skipped one", () => {
     const { targets, skipped } = collectServerUpdateTargets(
       [
@@ -179,7 +210,10 @@ describe("collectChannelSwitchTargets", () => {
     ]);
     expect(targets.every((target) => target.targetDatabaseMigration === 69)).toBe(true);
     expect(skipped.map((entry) => [entry.label, entry.reason])).toEqual([
-      ["newer-service", "run `t3 update --channel stable --allow-downgrade` there"],
+      [
+        "newer-service",
+        "switch tracks manually using this host’s Convene CLI and the same data directory",
+      ],
       [
         "new-service",
         "its database has changes 0.1.3 does not support yet; stay on Nightly until Stable has them",
@@ -203,6 +237,13 @@ describe("collectChannelSwitchTargets", () => {
   });
 
   it("moves stable hosts to nightly only when nightly knows their database", () => {
+    const unverified = collectChannelSwitchTargets(
+      [host(machine("service", "0.1.2", "boot-service"), 70)],
+      { channel: "nightly", version: NIGHTLY, databaseMigration: undefined },
+    );
+    expect(unverified.targets).toEqual([]);
+    expect(unverified.skipped).toHaveLength(1);
+
     const nightly = { channel: "nightly" as const, version: NIGHTLY, databaseMigration: 72 };
     const { targets, skipped } = collectChannelSwitchTargets(
       [
@@ -231,7 +272,7 @@ describe("collectChannelSwitchTargets", () => {
       ["behind-desktop", "update T3 Code on that machine"],
       [
         "no-nightly",
-        "Example Corp manages T3 Code updates. Only stable releases can be installed.",
+        "Example Corp manages Convene updates. Only stable releases can be installed.",
       ],
     ]);
   });

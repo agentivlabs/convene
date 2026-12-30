@@ -1153,7 +1153,7 @@ async function installedRuntimeVersion(
     if (
       isExactServiceVersion(version) &&
       (newest === undefined || compareExactServiceVersions(version, newest) > 0) &&
-      (await runtimeExists(baseDir, version))
+      (await conveneRuntimeExists(baseDir, version))
     ) {
       newest = version;
     }
@@ -1182,11 +1182,24 @@ async function recoverServiceState(
   }
 }
 
+// Protocol 4 launchers can restart an explicitly selected runtime with just .install-complete.
+// A new selection also needs proof that the runtime came from Convene.
+export async function conveneRuntimeExists(baseDir: string, version: string): Promise<boolean> {
+  const marker = NodePath.join(
+    runtimePaths(baseDir, version).versionDir,
+    ".convene-install-complete",
+  );
+  return (
+    (await NodeFSP.readFile(marker, "utf8").catch(() => "")).trim() === version &&
+    runtimeExists(baseDir, version)
+  );
+}
+
 async function runtimeExists(baseDir: string, version: string): Promise<boolean> {
   const paths = runtimePaths(baseDir, version);
   try {
     const [entry, sentinel] = await Promise.all([
-      NodeFSP.stat(paths.entryPath),
+      NodeFSP.lstat(paths.entryPath),
       NodeFSP.readFile(paths.sentinelPath, "utf8"),
     ]);
     return entry.isFile() && sentinel.trim() === version;
@@ -1710,7 +1723,7 @@ export class Launcher {
       await this.#returnToPrevious(update, "failed", "rollback-interrupted");
       return;
     }
-    if (!(await runtimeExists(this.#baseDir, update.targetVersion))) {
+    if (!(await conveneRuntimeExists(this.#baseDir, update.targetVersion))) {
       await this.#returnToPrevious(update, "failed", "target-runtime-missing");
       return;
     }
@@ -1748,7 +1761,8 @@ export class Launcher {
       )
     )
       return;
-    if (!(await runtimeExists(this.#baseDir, version))) {
+    const available = role === "trial" ? conveneRuntimeExists : runtimeExists;
+    if (!(await available(this.#baseDir, version))) {
       throw new Error(`Selected t3@${version} runtime is missing or incomplete.`);
     }
     if (this.#stopping) return;
@@ -1857,7 +1871,7 @@ export class Launcher {
       await reject("The requested database path is not absolute.");
       return;
     }
-    if (!(await runtimeExists(this.#baseDir, message.targetVersion))) {
+    if (!(await conveneRuntimeExists(this.#baseDir, message.targetVersion))) {
       await reject("The requested target runtime is missing or incomplete.");
       return;
     }

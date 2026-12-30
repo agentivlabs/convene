@@ -1,16 +1,15 @@
-const REPO = "pingdotgg/t3code";
+const REPO = "agentivlabs/convene";
+export const SOURCE_URL = `https://github.com/${REPO}#from-source`;
 
 export const RELEASES_URL = `https://github.com/${REPO}/releases`;
 export const NIGHTLY_RELEASES_URL = `${RELEASES_URL}?q=nightly&expanded=true`;
 
-const LATEST_API_URL = `https://api.github.com/repos/${REPO}/releases/latest`;
-// GitHub's latest endpoint excludes prereleases; the newest nightly comes from the ordered release list.
-const LIST_API_URL = `https://api.github.com/repos/${REPO}/releases?per_page=10`;
+export class NoPublishedRelease extends Error {}
 
 export type ReleaseChannel = "stable" | "nightly";
 
 export function withChannel(href: string, channel: ReleaseChannel): string {
-  const url = new URL(href, "https://t3.codes");
+  const url = new URL(href, "https://example.invalid");
   if (channel === "nightly") url.searchParams.set("channel", "nightly");
   else url.searchParams.delete("channel");
   return `${url.pathname}${url.search}${url.hash}`;
@@ -28,46 +27,56 @@ export interface Release {
   assets: ReleaseAsset[];
 }
 
-function cacheKey(channel: ReleaseChannel) {
-  return `t3code-${channel}-release`;
+function releasePattern(channel: ReleaseChannel) {
+  return channel === "stable" ? /^v\d+\.\d+\.\d+$/ : /^v\d+\.\d+\.\d+-nightly\.\d{8}\.\d+$/;
 }
 
-async function fetchJson<T>(url: string): Promise<T> {
-  const response = await fetch(url);
-  if (!response.ok) throw new Error(`GitHub API responded ${response.status}`);
-  return response.json();
-}
-
-async function fetchStable(): Promise<Release> {
-  return fetchJson(LATEST_API_URL);
-}
-
-async function fetchNightly(): Promise<Release> {
-  const list = await fetchJson<Release[]>(LIST_API_URL);
-  const nightly = Array.isArray(list)
-    ? list.find((release) => release.tag_name?.includes("-nightly."))
-    : undefined;
-  if (!nightly) throw new Error("No nightly release in the latest page");
-  return nightly;
+function validRelease(release: Release, channel: ReleaseChannel) {
+  return (
+    releasePattern(channel).test(release.tag_name) &&
+    release.html_url === `${RELEASES_URL}/tag/${release.tag_name}` &&
+    Array.isArray(release.assets) &&
+    release.assets.every(
+      (asset) =>
+        typeof asset.name === "string" &&
+        typeof asset.browser_download_url === "string" &&
+        asset.browser_download_url.startsWith(`${RELEASES_URL}/download/${release.tag_name}/`),
+    )
+  );
 }
 
 export async function fetchLatestRelease(channel: ReleaseChannel = "stable"): Promise<Release> {
-  const key = cacheKey(channel);
-  let cached: string | null = null;
-  try {
-    cached = sessionStorage.getItem(key);
-  } catch {}
-  if (cached) return JSON.parse(cached);
-
-  const data = channel === "nightly" ? await fetchNightly() : await fetchStable();
-
-  if (data?.assets) {
-    try {
-      sessionStorage.setItem(key, JSON.stringify(data));
-    } catch {}
+  const pattern = releasePattern(channel);
+  for (let page = 1; page <= 10; page++) {
+    const response = await fetch(
+      `https://api.github.com/repos/${REPO}/releases?per_page=100&page=${page}`,
+    );
+    if (response.status === 404) break;
+    if (!response.ok) throw new Error(`GitHub API responded ${response.status}`);
+    const list = await response.json();
+    if (
+      !Array.isArray(list) ||
+      list.some(
+        (item) =>
+          typeof item?.tag_name !== "string" ||
+          !item.tag_name ||
+          (item.draft !== undefined && typeof item.draft !== "boolean") ||
+          (item.prerelease !== undefined && typeof item.prerelease !== "boolean"),
+      )
+    ) {
+      throw new Error("Invalid Convene release index");
+    }
+    const release = list.find(
+      (item) =>
+        !item.draft && (channel !== "stable" || !item.prerelease) && pattern.test(item.tag_name),
+    );
+    if (release) {
+      if (!validRelease(release, channel)) throw new Error("Invalid Convene release assets");
+      return release;
+    }
+    if (list.length < 100) break;
   }
-
-  return data;
+  throw new NoPublishedRelease();
 }
 
 // A load superseded by a newer one resolves undefined, even for the same channel.

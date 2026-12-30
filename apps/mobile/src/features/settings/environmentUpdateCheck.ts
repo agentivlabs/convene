@@ -67,7 +67,7 @@ export const environmentReleaseCheckAtom = Atom.family((environmentId: Environme
 export function releaseCheckValue(
   result: AsyncResult.AsyncResult<EnvironmentReleaseCheck, Error>,
 ): EnvironmentReleaseCheck | null {
-  return AsyncResult.getOrElse(result, () => null);
+  return AsyncResult.isSuccess(result) && !result.waiting ? result.value : null;
 }
 
 export function releaseCheckError(

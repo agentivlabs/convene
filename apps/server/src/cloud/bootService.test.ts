@@ -88,6 +88,7 @@ const makeHarness = Effect.fn("test.make_boot_service_harness")(function* (
   const runtime = pinnedRuntimePaths(path, baseDir, "1.2.3", platform);
   yield* fs.makeDirectory(path.dirname(runtime.entryPath), { recursive: true });
   yield* fs.writeFileString(runtime.entryPath, "#!/bin/sh\n", { mode: 0o755 });
+  yield* fs.writeFileString(path.join(runtime.versionDir, ".convene-install-complete"), "1.2.3");
   yield* fs.writeFileString(runtime.sentinelPath, "1.2.3\n");
 
   const markersAtStop: boolean[] = [];
@@ -264,6 +265,10 @@ const makeHarness = Effect.fn("test.make_boot_service_harness")(function* (
       const paths = pinnedRuntimePaths(path, serviceBaseDir, cliVersion, platform);
       yield* fs.makeDirectory(path.dirname(paths.entryPath), { recursive: true });
       yield* fs.writeFileString(paths.entryPath, "#!/bin/sh\n", { mode: 0o755 });
+      yield* fs.writeFileString(
+        path.join(paths.versionDir, ".convene-install-complete"),
+        cliVersion,
+      );
       yield* fs.writeFileString(paths.sentinelPath, `${cliVersion}\n`);
       return yield* BootService.make({
         baseDir: serviceBaseDir,
@@ -328,6 +333,29 @@ const makeHarness = Effect.fn("test.make_boot_service_harness")(function* (
 });
 
 it.layer(NodeServices.layer)("boot service install", (it) => {
+  it.effect.each(["linux", "darwin", "win32"] as const)(
+    "requires Convene provenance on the versioned service runtime on %s",
+    (platform) =>
+      Effect.gen(function* () {
+        const { service, fs, runtime } = yield* makeHarness(platform);
+        const path = yield* Path.Path;
+        const marker = path.join(runtime.versionDir, ".convene-install-complete");
+        const plan = yield* service.install();
+        if (platform === "win32") {
+          const launcher = yield* Effect.acquireRelease(
+            Effect.sync(() => new NodeSqlite.DatabaseSync(serviceLauncherLockPath(plan.baseDir))),
+            (db) => Effect.sync(() => db.close()),
+          );
+          launcher.exec("BEGIN EXCLUSIVE");
+        }
+        expect((yield* service.status).current).toBe(true);
+        yield* fs.remove(marker);
+        expect((yield* service.status).current).toBe(false);
+        yield* fs.writeFileString(marker, "1.2.2");
+        expect((yield* service.status).current).toBe(false);
+      }),
+  );
+
   it.effect("refuses an incompatible runtime before stopping or replacing the service", () =>
     Effect.gen(function* () {
       const { service, fs, baseDir, statePath, markersAtStop } = yield* makeHarness();

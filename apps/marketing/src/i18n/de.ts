@@ -78,15 +78,14 @@ export const de: Messages = {
     browseSource: "Quellcode ansehen",
     ctaTitle: "Deine Agenten verdienen Besseres als ein Terminal.",
     ctaSub:
-      "T3 Code ist kostenlos, Open Source und schnell. Installier es, verbinde die Agenten, für die du schon zahlst, und lass sie direkt loslegen.",
+      "Convene ist kostenlos, Open Source und schnell. Installier es, verbinde die Agenten, für die du schon zahlst, und lass sie direkt loslegen.",
     otherPlatforms: "Andere Plattformen",
   },
   download: {
-    title: "T3 Code für macOS, Windows und Linux herunterladen | T3 Code",
-    description:
-      "Lade die offizielle Desktop-App von T3 Code für macOS, Windows oder Linux herunter, oder hol dir die Apps für iOS und Android. t3.codes ist die einzige offizielle Download-Seite.",
+    title: "Convene herunterladen",
+    description: "Convene aus dem Quellcode erstellen",
     breadcrumb: "Download",
-    heading: "T3 Code herunterladen",
+    heading: "Convene herunterladen",
     channelLabel: "Release-Kanal",
     stable: "Stable",
     nightly: "Nightly",
@@ -97,10 +96,12 @@ export const de: Messages = {
     mobile: "Mobil",
     iphoneIpad: "iPhone & iPad",
     terminal: "Terminal",
-    tryOnce: "Oder einmal ohne Installation ausprobieren:",
+    buildFromSource: "Convene aus dem Quellcode erstellen",
+    noRelease:
+      "Es wurde keine passende Convene-Version veröffentlicht. Convene aus dem Quellcode erstellen",
     allBuilds: "Alle Builds findest du auf der {link}",
     releasesPage: "GitHub-Releases-Seite",
     builtAgo: "Erstellt {age}",
-    releasesFallback: "Releases",
+    releasesFallback: "Versionen konnten nicht geprüft werden. Auf GitHub ansehen",
   },
 };

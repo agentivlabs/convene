@@ -51,8 +51,8 @@ export function runServicePreflight(input: {
       // reinstall itself and report success, so name the exact install and the path check.
       reason: [
         `The installed service launcher speaks protocol ${launcherProtocol}, but Convene ${version} requires protocol ${SERVICE_LAUNCHER_PROTOCOL}.`,
-        `Rebuild or reinstall Convene ${version} from https://github.com/agentivlabs/convene on the server machine.`,
-        `Check that the installed CLI version prints ${version}, then reinstall the service.`,
+        `Build Convene ${version} from source on the server machine: https://github.com/agentivlabs/convene#from-source`,
+        `From that checkout, check that \`node apps/server/dist/bin.mjs --version\` prints ${version}, then reinstall the service with that CLI and the same --base-dir once a matching archive is available.`,
       ].join(" "),
     };
   }

@@ -16,6 +16,7 @@ import * as ServiceProtection from "../cloud/serviceProtection.ts";
 import { compareExactServiceVersions, SERVICE_ENV_FILE } from "../cloud/serviceProtocol.ts";
 import * as ServerConfig from "../config.ts";
 import * as ProcessRunner from "../processRunner.ts";
+import { conveneRuntimeExists } from "../serviceLauncher.ts";
 import { projectLocationFlags, resolveCliAuthConfig } from "./config.ts";
 import { resolveEntryPath, resolveHostCliHint } from "./invocation.ts";
 import { createUpdateProgress } from "./updateProgress.ts";
@@ -34,6 +35,18 @@ export const layer = (config: ServerConfig.ServerConfig["Service"]) =>
       }),
     ),
   );
+
+export const installedServiceRefusal = Effect.fn("cli.service.installed_service_refusal")(
+  function* (baseDir: string, installedVersion: string | undefined) {
+    if (
+      installedVersion === undefined ||
+      !(yield* Effect.promise(() => conveneRuntimeExists(baseDir, installedVersion)))
+    ) {
+      return "Cannot verify that the installed service belongs to Convene. Use a separate --base-dir for Convene.";
+    }
+    return undefined;
+  },
+);
 
 export type ServiceReconcileResult =
   | {
@@ -286,14 +299,14 @@ const serviceInstallCommand = Command.make("install", serviceReconcileFlags).pip
 );
 
 const serviceUpdateCommand = Command.make("update", serviceReconcileFlags).pipe(
-  Command.withDescription("Deprecated. Run `t3 update` to move to a newer release."),
+  Command.withDescription("Deprecated. Use the update subcommand to move to a newer release."),
   Command.unlisted,
   Command.withHandler((flags) =>
     runServiceCommand(
       flags,
       Effect.gen(function* () {
         yield* Console.log(
-          "`t3 service update` is deprecated: run `t3 update` to move to a newer release, or `t3 service install` to repair the service. Repairing now.",
+          `The service update command is deprecated. Run \`${yield* resolveHostCliHint("update", flags.baseDir)}\` to move to a newer release, or \`${yield* resolveHostCliHint("service install", flags.baseDir)}\` to repair the service. Repairing now.`,
         );
         const result = yield* reconcileService({ allowDowngrade: flags.allowDowngrade });
         if (!result.changed) {
@@ -310,7 +323,7 @@ const serviceUpdateCommand = Command.make("update", serviceReconcileFlags).pipe(
 
 const serviceRestartCommand = Command.make("restart", projectLocationFlags).pipe(
   Command.withDescription(
-    "Restart the background service. Picks up a version installed by `t3 update` that was not restarted at the time.",
+    "Restart the background service. Picks up a version installed by the update command that was not restarted at the time.",
   ),
   Command.withHandler((flags) =>
     runServiceCommand(

@@ -15,6 +15,7 @@ import { HttpClient, HttpClientError, HttpClientRequest, HttpClientResponse } fr
 
 import {
   CLI_RELEASE_CHECKSUMS_FILE,
+  CLI_RELEASE_REPOSITORY,
   cliArchiveFileName,
   cliArchivePlatformKey,
   cliArchiveTarCommand,
@@ -176,7 +177,7 @@ const GITHUB_RELEASE_INDEX_MAX_PAGES = 10;
 
 const GithubReleaseIndex = Schema.Array(
   Schema.Struct({
-    tag_name: Schema.String,
+    tag_name: Schema.NonEmptyString,
     assets: Schema.optional(
       Schema.Array(
         Schema.Struct({
@@ -236,7 +237,7 @@ const resolveGithubReleaseAssets = Effect.fn("cloud.pinned_runtime.resolve_githu
       if (release !== undefined) {
         return new Map((release.assets ?? []).map((asset) => [asset.name, asset.url] as const));
       }
-      if (releases.length === 0) break;
+      if (releases.length < 100) break;
     }
     return yield* new PinnedRuntimeInstallError({
       step: `finding t3@${version} in GitHub releases`,
@@ -396,9 +397,14 @@ const fetchReleaseAsset = Effect.fn("cloud.pinned_runtime.fetch_release_asset")(
   );
 });
 
+type ReleaseSource = Pick<
+  PinnedRuntimeInstallInput,
+  "version" | "releaseBaseUrl" | "httpClient" | "githubToken"
+>;
+
 const fetchNamedReleaseAsset = Effect.fn("cloud.pinned_runtime.fetch_named_release_asset")(
   function* (
-    input: PinnedRuntimeInstallInput,
+    input: ReleaseSource,
     fileName: string,
     step: string,
     resume: boolean,
@@ -413,7 +419,16 @@ const fetchNamedReleaseAsset = Effect.fn("cloud.pinned_runtime.fetch_named_relea
         });
       }
       const headers: Record<string, string> = { Accept: "application/octet-stream" };
-      if (input.githubToken !== undefined && URL.parse(assetUrl)?.origin === GITHUB_API_ORIGIN) {
+      const asset = URL.parse(assetUrl);
+      if (
+        asset?.origin !== GITHUB_API_ORIGIN ||
+        !asset.pathname.startsWith(`/repos/${CLI_RELEASE_REPOSITORY}/releases/assets/`)
+      ) {
+        return yield* new PinnedRuntimeInstallError({
+          step: "validating the Convene release asset URL",
+        });
+      }
+      if (input.githubToken !== undefined) {
         headers["Authorization"] = `Bearer ${input.githubToken}`;
       }
       return yield* fetchReleaseAsset(
@@ -508,8 +523,8 @@ const installFromArchive = Effect.fn("cloud.pinned_runtime.install_archive")(fun
 });
 
 /** The release's archive for this machine and its checksum; fails when the release lists none. */
-const publishedArchive = Effect.fn("cloud.pinned_runtime.published_archive")(function* (
-  input: PinnedRuntimeInstallInput,
+export const publishedArchive = Effect.fn("cloud.pinned_runtime.published_archive")(function* (
+  input: ReleaseSource,
   platformKey: CliArchivePlatformKey,
 ) {
   const fileName = cliArchiveFileName(input.version, platformKey);
@@ -546,6 +561,9 @@ const publishedArchive = Effect.fn("cloud.pinned_runtime.published_archive")(fun
           ),
         );
   const checksums = parseChecksums(new TextDecoder().decode(checksumsBytes));
+  if (checksums.size === 0) {
+    return yield* new PinnedRuntimeInstallError({ step: "decoding the t3 release checksums" });
+  }
   const expected = checksums.get(fileName);
   if (expected === undefined) {
     return yield* new PinnedRuntimeInstallError({
@@ -558,9 +576,10 @@ const publishedArchive = Effect.fn("cloud.pinned_runtime.published_archive")(fun
 const isPinnedRuntimeInstallError = Schema.is(PinnedRuntimeInstallError);
 
 /** Whether an install failed because the release source does not publish the version for this machine. */
-export const isUnpublishedRelease = (error: unknown): error is PinnedRuntimeInstallError =>
+export const isUnpublishedRelease = (error: unknown): boolean =>
   isPinnedRuntimeInstallError(error) &&
   (error.step.startsWith("finding ") ||
+    (error.step === "listing t3 releases" && error.httpStatus === 404) ||
     (error.step.startsWith("downloading the t3 release") &&
       HttpClientError.isHttpClientError(error.cause) &&
       error.cause.response?.status === 404));
@@ -570,18 +589,54 @@ const installPinnedRuntime = Effect.fn("cloud.pinned_runtime.ensure_installed")(
 ) {
   const { fs } = input;
   const paths = pinnedRuntimePaths(input.path, input.baseDir, input.version, input.platform);
-  const [versionDirExists, entryExists, sentinel] = yield* Effect.all([
-    fs.exists(paths.versionDir),
-    fs.exists(paths.entryPath),
-    fs.readFileString(paths.sentinelPath).pipe(Effect.option),
-  ]).pipe(
-    Effect.mapError(
-      (cause) => new PinnedRuntimeInstallError({ step: "checking the pinned runtime", cause }),
-    ),
+  const inspect = Effect.fn("cloud.pinned_runtime.inspect")(
+    function* (dir: string) {
+      if (!(yield* fs.exists(dir))) return "missing" as const;
+      const provenance = yield* fs
+        .readFileString(input.path.join(dir, ".convene-install-complete"))
+        .pipe(Effect.option);
+      const marker = input.path.join(dir, ".install-complete");
+      const completed = yield* fs.exists(marker);
+      const sentinel = yield* fs.readFileString(marker).pipe(Effect.option);
+      if (
+        Option.getOrUndefined(provenance)?.trim() !== input.version ||
+        (completed && Option.getOrUndefined(sentinel)?.trim() !== input.version)
+      ) {
+        return yield* new PinnedRuntimePreflightBlockedError({
+          version: input.version,
+          reason:
+            "Another installation uses this runtime directory. Use a separate --base-dir for Convene.",
+        });
+      }
+      return completed &&
+        (yield* fs.exists(input.path.join(dir, input.path.basename(paths.entryPath))))
+        ? ("complete" as const)
+        : ("incomplete" as const);
+    },
+    Effect.catchTags({
+      PlatformError: (cause) =>
+        Effect.fail(new PinnedRuntimeInstallError({ step: "checking the pinned runtime", cause })),
+    }),
   );
-  const alreadyPinned =
-    entryExists && Option.isSome(sentinel) && sentinel.value.trim() === input.version;
-  if (alreadyPinned) {
+  const validate = Effect.fn("cloud.pinned_runtime.validate")(function* (
+    runtime: PinnedRuntimePaths,
+  ) {
+    if (
+      (yield* fs.readLink(runtime.entryPath).pipe(Effect.isSuccess)) ||
+      !(yield* fs.stat(runtime.entryPath).pipe(
+        Effect.map((stat) => stat.type === "File"),
+        Effect.orElseSucceed(() => false),
+      ))
+    ) {
+      return yield* new PinnedRuntimePreflightBlockedError({
+        version: input.version,
+        reason: "The Convene runtime must contain a regular executable file.",
+      });
+    }
+    yield* input.validate(runtime);
+  });
+  const existing = yield* inspect(paths.versionDir);
+  if (existing === "complete") {
     if (input.requirePublishedRelease === true) {
       const platformKey = cliArchivePlatformKey(input.platform, input.arch);
       if (platformKey === undefined) {
@@ -592,7 +647,7 @@ const installPinnedRuntime = Effect.fn("cloud.pinned_runtime.ensure_installed")(
       yield* publishedArchive(input, platformKey);
     }
     input.onProgress?.({ stage: "cached" });
-    yield* input.validate(paths);
+    yield* validate(paths);
     // A cached runtime can be older than the prune grace period. Renew it under the install
     // lock so a queued prune cannot remove it before the launcher records the handoff.
     const now = DateTime.toDateUtc(yield* DateTime.now);
@@ -605,18 +660,6 @@ const installPinnedRuntime = Effect.fn("cloud.pinned_runtime.ensure_installed")(
       );
     return paths;
   }
-  if (versionDirExists) {
-    yield* fs.remove(paths.versionDir, { recursive: true, force: true }).pipe(
-      Effect.mapError(
-        (cause) =>
-          new PinnedRuntimeInstallError({
-            step: "removing an incomplete pinned runtime",
-            cause,
-          }),
-      ),
-    );
-  }
-
   const versionsDir = input.path.dirname(paths.versionDir);
   yield* fs.makeDirectory(versionsDir, { recursive: true }).pipe(
     Effect.mapError(
@@ -654,45 +697,43 @@ const installPinnedRuntime = Effect.fn("cloud.pinned_runtime.ensure_installed")(
     yield* installFromArchive(input, stagingDir, archive);
 
     input.onProgress?.({ stage: "validate" });
-    yield* input.validate(stagingPaths);
+    yield* validate(stagingPaths);
     yield* fs
-      .writeFileString(stagingPaths.sentinelPath, `${input.version}\n`)
+      .writeFileString(
+        input.path.join(stagingDir, ".convene-install-complete"),
+        `${input.version}\n`,
+      )
       .pipe(
+        Effect.andThen(fs.writeFileString(stagingPaths.sentinelPath, `${input.version}\n`)),
         Effect.mapError(
           (cause) =>
             new PinnedRuntimeInstallError({ step: "recording the completed install", cause }),
         ),
       );
-    const published = yield* fs.rename(stagingDir, paths.versionDir).pipe(
-      Effect.as(true),
+    const publishError = (cause: unknown) =>
+      new PinnedRuntimeInstallError({ step: "publishing the pinned runtime", cause });
+    // A download can outlast another installer. Never recursively remove the live version path.
+    if (existing === "incomplete" && (yield* inspect(paths.versionDir)) === "incomplete") {
+      const stale = `${paths.versionDir}.repair-${input.path.basename(stagingDir)}`;
+      yield* Effect.gen(function* () {
+        yield* fs.rename(paths.versionDir, stale).pipe(Effect.mapError(publishError));
+        const moved = yield* inspect(stale).pipe(Effect.result);
+        if (moved._tag === "Failure" || moved.success !== "incomplete") {
+          yield* fs.rename(stale, paths.versionDir).pipe(Effect.mapError(publishError));
+          if (moved._tag === "Failure") return yield* moved.failure;
+        } else {
+          yield* fs.remove(stale, { recursive: true }).pipe(Effect.mapError(publishError));
+        }
+      }).pipe(Effect.uninterruptible);
+    }
+    yield* fs.rename(stagingDir, paths.versionDir).pipe(
       Effect.catch((cause) =>
-        Effect.all([
-          fs.exists(paths.entryPath),
-          fs.readFileString(paths.sentinelPath).pipe(Effect.option),
-        ]).pipe(
-          Effect.mapError(
-            (checkCause) =>
-              new PinnedRuntimeInstallError({
-                step: "checking a concurrently published pinned runtime",
-                cause: checkCause,
-              }),
-          ),
-          Effect.flatMap(([publishedEntryExists, publishedSentinel]) =>
-            publishedEntryExists &&
-            Option.isSome(publishedSentinel) &&
-            publishedSentinel.value.trim() === input.version
-              ? Effect.succeed(false)
-              : Effect.fail(
-                  new PinnedRuntimeInstallError({
-                    step: "publishing the pinned runtime",
-                    cause,
-                  }),
-                ),
-          ),
-        ),
+        Effect.gen(function* () {
+          if ((yield* inspect(paths.versionDir)) !== "complete") return yield* publishError(cause);
+          yield* validate(paths);
+        }),
       ),
     );
-    if (!published) yield* input.validate(paths);
     return paths;
   }).pipe(
     Effect.ensuring(fs.remove(stagingDir, { recursive: true, force: true }).pipe(Effect.ignore)),
@@ -702,8 +743,8 @@ const installPinnedRuntime = Effect.fn("cloud.pinned_runtime.ensure_installed")(
 export const ensurePinnedRuntimeInstalled = (input: PinnedRuntimeInstallInput) =>
   pinnedRuntimeInstallLock.withPermit(installPinnedRuntime(input));
 
-const PINNED_RUNTIME_STAGING_PREFIX = ".staging-";
-const PINNED_RUNTIME_PRUNED_PREFIX = ".pruned-";
+const PINNED_RUNTIME_STAGING_PREFIX = ".convene-staging-";
+const PINNED_RUNTIME_PRUNED_PREFIX = ".convene-pruned-";
 /**
  * Another process may have just published a runtime it has not yet pointed anything at: an
  * update, a downgrade, or the install script between unpacking and linking. The install lock only
@@ -849,6 +890,41 @@ export const readPosixLauncherTarget = Effect.fn("cloud.pinned_runtime.read_posi
     const quoted = /^#!\/bin\/sh\nexec '((?:[^']|'\\'')*)' "\$@"\n$/.exec(contents.value)?.[1];
     return quoted?.replaceAll("'\\''", "'");
   },
+);
+
+// The same home and launcher names are used by upstream installs. Validate the old target
+// before any rewrite, including launchers rediscovered through PATH or a saved record.
+export const isConveneLauncher = Effect.fn("cloud.pinned_runtime.is_convene_launcher")(
+  function* (launcher: string, versionsDir: string) {
+    const path = yield* Path.Path;
+    const fs = yield* FileSystem.FileSystem;
+    const windows = (yield* HostProcess.Platform) === "win32";
+    const link = yield* fs.readLink(launcher).pipe(Effect.option);
+    if (windows && Option.isSome(link)) return false;
+    const target = windows
+      ? generatedWindowsShimTarget(yield* fs.readFileString(launcher))
+      : Option.isSome(link)
+        ? path.resolve(path.dirname(launcher), link.value)
+        : yield* readPosixLauncherTarget(launcher);
+    if (!target || !path.isAbsolute(target)) return false;
+    const dir = yield* fs.realPath(path.dirname(target));
+    const version = path.basename(dir);
+    if (
+      !isExactServiceVersion(version) ||
+      path.relative(yield* fs.realPath(versionsDir), dir) !== version ||
+      path.basename(target) !== (windows ? "t3.exe" : "t3") ||
+      (yield* fs.readLink(target).pipe(Effect.isSuccess)) ||
+      (Option.isSome(link) &&
+        path.relative(yield* fs.realPath(launcher), yield* fs.realPath(target)) !== "") ||
+      (yield* fs.stat(target)).type !== "File"
+    )
+      return false;
+    for (const marker of [".convene-install-complete", ".install-complete"]) {
+      if ((yield* fs.readFileString(path.join(dir, marker))).trim() !== version) return false;
+    }
+    return true;
+  },
+  Effect.orElseSucceed(() => false),
 );
 
 /**
@@ -1101,6 +1177,10 @@ const selectUnusedRuntimes = Effect.fn("cloud.pinned_runtime.select_unused")(fun
     if (!isExactServiceVersion(version)) continue;
     const versionDir = path.join(versionsDir, version);
     const sentinelPath = path.join(versionDir, ".install-complete");
+    const provenance = yield* fs
+      .readFileString(path.join(versionDir, ".convene-install-complete"))
+      .pipe(Effect.option);
+    if (Option.getOrUndefined(provenance)?.trim() !== version) continue;
     const isLink = yield* fs.readLink(versionDir).pipe(Effect.isSuccess);
     const sentinel = yield* fs.readFileString(sentinelPath).pipe(Effect.option);
     const completedAt = yield* fs.stat(sentinelPath).pipe(

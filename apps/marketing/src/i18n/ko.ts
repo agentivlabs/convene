@@ -74,15 +74,14 @@ export const ko: Messages = {
     browseSource: "소스 보기",
     ctaTitle: "에이전트에게 터미널보다 나은 작업 공간을.",
     ctaSub:
-      "T3 Code는 무료이고, 오픈 소스이며, 빠릅니다. 설치하고 이미 쓰고 있는 에이전트를 연결하면 바로 일을 시작합니다.",
+      "Convene는 무료이고, 오픈 소스이며, 빠릅니다. 설치하고 이미 쓰고 있는 에이전트를 연결하면 바로 일을 시작합니다.",
     otherPlatforms: "다른 플랫폼",
   },
   download: {
-    title: "macOS, Windows, Linux용 T3 Code 다운로드 | T3 Code",
-    description:
-      "macOS, Windows, Linux용 공식 T3 Code 데스크톱 앱을 다운로드하거나 iOS 및 Android 앱을 받으세요. 공식 다운로드 사이트는 t3.codes뿐입니다.",
+    title: "Convene 다운로드",
+    description: "소스에서 Convene 빌드",
     breadcrumb: "다운로드",
-    heading: "T3 Code 다운로드",
+    heading: "Convene 다운로드",
     channelLabel: "릴리스 채널",
     stable: "안정판",
     nightly: "Nightly",
@@ -93,10 +92,11 @@ export const ko: Messages = {
     mobile: "모바일",
     iphoneIpad: "iPhone & iPad",
     terminal: "터미널",
-    tryOnce: "설치 없이 한 번 실행해 보려면:",
+    buildFromSource: "소스에서 Convene 빌드",
+    noRelease: "일치하는 Convene 릴리스가 게시되지 않았습니다. 소스에서 Convene 빌드",
     allBuilds: "모든 빌드: {link}",
     releasesPage: "GitHub 릴리스 페이지",
     builtAgo: "{age} 빌드됨",
-    releasesFallback: "릴리스",
+    releasesFallback: "릴리스를 확인할 수 없습니다. GitHub에서 보기",
   },
 };

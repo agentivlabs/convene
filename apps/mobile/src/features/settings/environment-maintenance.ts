@@ -2,11 +2,11 @@ import {
   AuthEnvironmentMaintainScope,
   sessionGrantsScope,
   type AuthSessionState,
-  type ExecutionEnvironmentCapabilities,
   type ServerProvider,
 } from "@t3tools/contracts";
 import {
-  CLI_RELEASES_PAGE_URL,
+  CliReleaseIndex,
+  CONVENE_SOURCE_URL,
   cliReleaseChannelOf,
   cliReleaseIndexPageUrl,
   newestCliReleaseVersion,
@@ -23,14 +23,7 @@ export function canMaintainEnvironment(session: AuthSessionState | null, connect
   );
 }
 
-export function supportsEnvironmentUpdate(
-  capabilities: Pick<ExecutionEnvironmentCapabilities, "serverSelfUpdate" | "desktopAppUpdate">,
-) {
-  return (
-    capabilities.serverSelfUpdate !== undefined &&
-    (capabilities.serverSelfUpdate !== "desktop-managed" || capabilities.desktopAppUpdate === true)
-  );
-}
+export { supportsConveneServerUpdate as supportsEnvironmentUpdate } from "@t3tools/contracts";
 
 export function canUpdateEnvironmentProvider(provider: ServerProvider) {
   const compatibility = provider.compatibilityAdvisory?.latestVersionStatus;
@@ -47,57 +40,32 @@ export function canUpdateEnvironmentProvider(provider: ServerProvider) {
   );
 }
 
-const Release = Schema.Struct({
-  tag_name: Schema.String,
-  draft: Schema.optionalKey(Schema.Boolean),
-});
-const decodeRelease = Schema.decodeUnknownSync(Release);
-const decodeReleases = Schema.decodeUnknownSync(Schema.Array(Release));
-
-async function fetchReleases(url: string, accept: string, signal: AbortSignal) {
-  const response = await fetch(url, { signal, headers: { Accept: accept } });
-  if (!response.ok) {
-    throw new Error(
-      (await getMessages())(
-        msg`Could not check releases (${{ status: response.status }}). Try again.`,
-      ),
-    );
-  }
-  return response;
-}
+const decodeReleases = Schema.decodeUnknownSync(CliReleaseIndex);
 
 export async function findEnvironmentUpdate(currentVersion: string, signal: AbortSignal) {
   const channel = cliReleaseChannelOf(currentVersion);
-  // Public release pages avoid the anonymous API quota shared by devices on the same network.
-  const response = await fetchReleases(
-    channel === "stable" ? `${CLI_RELEASES_PAGE_URL}/latest` : `${CLI_RELEASES_PAGE_URL}.atom`,
-    channel === "stable" ? "application/json" : "application/atom+xml",
-    signal,
-  );
-  const releases =
-    channel === "stable"
-      ? [decodeRelease(await response.json())]
-      : Array.from(
-          (await response.text()).matchAll(
-            /<id>tag:github\.com,2008:Repository\/\d+\/([^<]+)<\/id>/g,
-          ),
-          ([, tag_name = ""]) => ({ tag_name }),
-        );
-  let version = newestCliReleaseVersion(releases, channel);
-
-  // The feed only includes ten releases, so later nightlies can displace a published preview.
-  for (let page = 1; version === undefined; page++) {
-    const response = await fetchReleases(
-      cliReleaseIndexPageUrl(page),
-      "application/vnd.github+json",
+  for (let page = 1; page <= 10; page++) {
+    const response = await fetch(cliReleaseIndexPageUrl(page), {
       signal,
-    );
+      headers: { Accept: "application/vnd.github+json" },
+    });
+    if (response.status === 404) break;
+    if (!response.ok) {
+      throw new Error(
+        (await getMessages())(
+          msg`Could not check releases (${{ status: response.status }}). Try again.`,
+        ),
+      );
+    }
     const releases = decodeReleases(await response.json());
-    version = newestCliReleaseVersion(releases, channel);
+    const version = newestCliReleaseVersion(releases, channel);
+    if (version !== undefined)
+      return compareSemverVersions(version, currentVersion) > 0 ? version : null;
     if (releases.length < 100) break;
   }
-
-  if (version === undefined)
-    throw new Error((await getMessages())(msg`No ${{ channel }} release was found.`));
-  return compareSemverVersions(version, currentVersion) > 0 ? version : null;
+  throw new Error(
+    (await getMessages())(
+      msg`No matching Convene release has been published. Build from source at ${{ url: CONVENE_SOURCE_URL }}`,
+    ),
+  );
 }

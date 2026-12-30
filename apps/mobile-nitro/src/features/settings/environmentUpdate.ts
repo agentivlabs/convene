@@ -1,7 +1,7 @@
 import { createRuntimeCommand } from "@t3tools/client-runtime/state/runtime";
 import {
-  CLI_RELEASES_PAGE_URL,
-  cliReleaseChannelOf,
+  CliReleaseIndex,
+  CONVENE_SOURCE_URL,
   cliReleaseIndexPageUrl,
 } from "@t3tools/shared/cliRelease";
 import * as Effect from "effect/Effect";
@@ -11,53 +11,35 @@ import { msg } from "gt-i18n";
 
 import { connectionAtomRuntime } from "../../connection/runtime.ts";
 import { m } from "../../i18n/messages.ts";
-import { newerRelease, Release, releasesFromFeed } from "./environmentUpdate.logic.ts";
+import { newerRelease } from "./environmentUpdate.logic.ts";
 
 export class ReleaseNotFoundError extends Schema.TaggedError<ReleaseNotFoundError>()(
   "ReleaseNotFoundError",
-  { channel: Schema.String },
+  {},
 ) {
   override get message() {
-    return m(msg`No ${{ channel: this.channel }} release was found.`);
+    return m(
+      msg`No matching Convene release has been published. Build from source at ${{ url: CONVENE_SOURCE_URL }}`,
+    );
   }
 }
 
-const get = (url: string, accept: string) =>
-  HttpClient.get(url, { headers: { Accept: accept } }).pipe(
-    Effect.flatMap(HttpClientResponse.filterStatusOk),
-  );
-
-/**
- * The RN app's release lookup: public release pages first, which avoid the anonymous API quota
- * shared by devices on one network, then the API index when the feed holds no release on the channel.
- */
 const findEnvironmentUpdate = Effect.fn("NitroSettings.findEnvironmentUpdate")(function* (
   currentVersion: string,
 ) {
-  const stable = cliReleaseChannelOf(currentVersion) === "stable";
-  const first = stable
-    ? [
-        yield* get(`${CLI_RELEASES_PAGE_URL}/latest`, "application/json").pipe(
-          Effect.flatMap(HttpClientResponse.schemaBodyJson(Release)),
-        ),
-      ]
-    : releasesFromFeed(
-        yield* get(`${CLI_RELEASES_PAGE_URL}.atom`, "application/atom+xml").pipe(
-          Effect.flatMap((response) => response.text),
-        ),
-      );
-  let result = newerRelease(currentVersion, first);
-  for (let page = 1; result === undefined; page++) {
-    const releases = yield* get(cliReleaseIndexPageUrl(page), "application/vnd.github+json").pipe(
-      Effect.flatMap(HttpClientResponse.schemaBodyJson(Schema.Array(Release))),
+  for (let page = 1; page <= 10; page++) {
+    const response = yield* HttpClient.get(cliReleaseIndexPageUrl(page), {
+      headers: { Accept: "application/vnd.github+json" },
+    });
+    if (response.status === 404) break;
+    const releases = yield* HttpClientResponse.filterStatusOk(response).pipe(
+      Effect.flatMap(HttpClientResponse.schemaBodyJson(CliReleaseIndex)),
     );
-    result = newerRelease(currentVersion, releases);
+    const result = newerRelease(currentVersion, releases);
+    if (result !== undefined) return result;
     if (releases.length < 100) break;
   }
-  if (result === undefined) {
-    return yield* new ReleaseNotFoundError({ channel: cliReleaseChannelOf(currentVersion) });
-  }
-  return result;
+  return yield* new ReleaseNotFoundError();
 });
 
 export const checkEnvironmentUpdate = createRuntimeCommand(connectionAtomRuntime, {

@@ -1,6 +1,6 @@
-# Install T3 Code
+# Install Convene
 
-T3 Code runs coding agents on your computer (or server) and lets you control them from the web app (browser workspace) or mobile app. Install T3 Code on the machine where your agents will run first.
+Convene currently has no published release. [Build from source](https://github.com/agentivlabs/convene#from-source) on the machine where your agents will run.
 
 ## Requirements
 
@@ -8,19 +8,11 @@ You need at least one installed, authenticated coding agent (provider) before st
 
 ## Command line
 
-Install the `t3` command to `~/.local/bin`:
+Follow the [source instructions](https://github.com/agentivlabs/convene#from-source) to build the standalone server. From the checkout, start it with `node apps/server/dist/bin.mjs serve` and your usual flags. Use a separate `--base-dir` if you also run upstream T3 Code.
 
-```bash
-# macOS / Linux
-curl -fsSL https://t3.codes/install.sh | sh
-```
+The commands below assume a Convene `t3` launcher. For a source build, substitute `node apps/server/dist/bin.mjs` for `t3`. Background service installation and binary updates require a published archive.
 
-```powershell
-# Windows (PowerShell)
-irm https://t3.codes/install.ps1 | iex
-```
-
-Set `T3CODE_CHANNEL=nightly` for nightly builds or `T3CODE_VERSION=<ver>` to pin a version. To try once without installing, run `npx t3@latest` (requires Node.js; always runs the latest stable release).
+Once [Convene releases](https://github.com/agentivlabs/convene/releases) are available, run `sh scripts/install.sh` or `.\scripts\install.ps1` from a trusted checkout. Discovery defaults to Stable. Set `T3CODE_CHANNEL=nightly` for Nightly or `T3CODE_VERSION` for an exact version. On macOS and Linux, discovery requires jq or Python 3. To use a trusted asset mirror without contacting GitHub, set both `T3CODE_VERSION` and `T3CODE_RELEASE_BASE_URL` (the directory containing the `v<version>` folders and their checksums). Use a separate `T3CODE_HOME` and `T3CODE_INSTALL_BIN_DIR` for Convene if another installation uses the same paths.
 
 | Task                          | Command                                                                 |
 | ----------------------------- | ----------------------------------------------------------------------- |
@@ -36,7 +28,7 @@ If `t3` reports a server is already running, connect with `t3 pair` or pass a se
 
 ### Intel Macs
 
-There is no standalone `t3` binary for Intel Macs—build the server and web workspace from source with `vp` ([development runbook](../operations/00_development.md#first-checkout)):
+There is no standalone `t3` binary for Intel Macs—build the server and web workspace from source with `vp` ([Convene source instructions](https://github.com/agentivlabs/convene#from-source)):
 
 ```bash
 git clone https://github.com/agentivlabs/convene.git
@@ -50,10 +42,7 @@ You can install provider CLIs and run the server inside a WSL2 Linux distributio
 
 ## Mobile app
 
-Install from the [App Store](https://apps.apple.com/us/app/t3-code-remote-claude-more/id6787819824) or [Google Play](https://play.google.com/store/apps/details?id=com.t3tools.t3code) (QR codes are also in **Settings → About → Mobile app**). The mobile app connects to a server on another machine via [remote access](./remote-access.md).
-
-- Store builds work with both Stable and Nightly servers. Optional Android beta APKs are under [Android beta releases](https://github.com/pingdotgg/t3code/releases?q=android-beta-).
-- If the mobile app crashes on launch, open **Settings → Diagnostics** on the next launch to copy recent startup crash reports.
+Use a mobile browser to access the [remote workspace](./remote-access.md). Convene has no published mobile store builds.
 
 ## Providers
 
@@ -103,4 +92,4 @@ T3CODE_CODEX_PROBE_TIMEOUT_MS=60000 T3CODE_CLAUDE_PROBE_TIMEOUT_MS=60000 t3 serv
 - [Working with threads](./thread-sidebar.md): start tasks and organize parallel work.
 - [Permission modes](./permission-modes.md): control when agents ask before acting.
 - [Remote access](./remote-access.md): connect from another device.
-- [Updating T3 Code](./updating.md): keep apps, servers, and providers up to date.
+- [Updating Convene](./updating.md): keep apps, servers, and providers up to date.

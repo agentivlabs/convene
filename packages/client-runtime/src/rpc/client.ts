@@ -1,3 +1,4 @@
+import { CONVENE_SOURCE_URL } from "@t3tools/shared/cliRelease";
 import { routineSpan } from "@t3tools/shared/routineSpan";
 import { msg } from "gt-i18n";
 import {
@@ -8,6 +9,7 @@ import {
   withI18nMessage,
 } from "../errors/translatable.ts";
 import {
+  supportsConveneServerUpdate,
   EnvironmentAuthorizationError,
   clientRpcRequiredScopes,
   authScopeRequiredResponse,
@@ -221,9 +223,31 @@ export class RpcPermissionGuard extends Context.Reference<{
 }) {}
 
 const authorizeRequest = Effect.fn("EnvironmentRpc.authorize")(function* (
+  session: RpcSession,
   method: string,
   input: unknown,
 ) {
+  // A reconnect can replace the host after an update was offered. Check the sending session.
+  if (
+    method === WS_METHODS.serverGetNpmRelease ||
+    method === WS_METHODS.serverUpdateServer ||
+    method === WS_METHODS.serverUpdateServerWithProgress
+  ) {
+    const supervisor = yield* EnvironmentSupervisor.EnvironmentSupervisor;
+    const unsupported = new EnvironmentRpcUnavailableError({
+      environmentId: supervisor.target.environmentId,
+      ...translatableMessage(msg`Build Convene from source at ${{ url: CONVENE_SOURCE_URL }}`),
+    });
+    const {
+      environment: { capabilities },
+    } = yield* session.initialConfig.pipe(Effect.mapError(() => unsupported));
+    if (
+      method === WS_METHODS.serverGetNpmRelease
+        ? capabilities.conveneReleases !== true || capabilities.npmReleaseLookup !== true
+        : !supportsConveneServerUpdate(capabilities)
+    )
+      return yield* unsupported;
+  }
   if (clientRpcRequiredScopes(method, input).length === 0) return;
   const supervisor = yield* EnvironmentSupervisor.EnvironmentSupervisor;
   const guard = yield* RpcPermissionGuard;
@@ -241,7 +265,7 @@ export const requestInSession = Effect.fn("EnvironmentRpc.request", { attributes
       "environment.id": supervisor.target.environmentId,
       "rpc.method": tag,
     });
-    yield* authorizeRequest(tag, input);
+    yield* authorizeRequest(session, tag, input);
     const observer = yield* EnvironmentRpcRequestObserver;
     const method = session.client[tag] as (
       input: EnvironmentRpcInput<TTag>,
@@ -284,13 +308,17 @@ export function runStreamInSession<TTag extends EnvironmentStreamCommandRpcTag>(
   input: EnvironmentRpcInput<TTag>,
 ): Stream.Stream<
   EnvironmentRpcStreamValue<TTag>,
-  EnvironmentRpcStreamFailure<TTag> | EnvironmentAuthorizationError,
+  | EnvironmentRpcStreamFailure<TTag>
+  | EnvironmentAuthorizationError
+  | EnvironmentRpcUnavailableError,
   EnvironmentSupervisor.EnvironmentSupervisor
 > {
   const method = session.client[tag] as (
     input: EnvironmentRpcInput<TTag>,
   ) => Stream.Stream<EnvironmentRpcStreamValue<TTag>, EnvironmentRpcStreamFailure<TTag>>;
-  return Stream.unwrap(authorizeRequest(tag, input).pipe(Effect.map(() => method(input)))).pipe(
+  return Stream.unwrap(
+    authorizeRequest(session, tag, input).pipe(Effect.map(() => method(input))),
+  ).pipe(
     Stream.withSpan("EnvironmentRpc.runStream", {
       attributes: { "rpc.method": tag },
     }),

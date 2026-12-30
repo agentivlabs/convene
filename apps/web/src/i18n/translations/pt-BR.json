@@ -6178,12 +6178,11 @@
   "9e0bfb0117e752dd": "A URL do ambiente é inválida.",
   "78b74c9039fcde9a": "Só é possível editar ambientes bearer salvos.",
   "3aebd53b885b54da": "A credencial bearer salva não está disponível.",
-  "b621c5f18bf15dbe": [
-    "Atualize o Convene em ",
+  "39ab08158617a464": [
+    "Compile o Convene a partir do código-fonte seguindo as instruções em ",
     [
-      "host"
-    ],
-    " manualmente; ele não consegue se atualizar sozinho."
+      "url"
+    ]
   ],
   "eb5348123c451d7e": [
     [
@@ -13898,10 +13897,6 @@
     ],
     "."
   ],
-  "90d7f42565532a9d": "A API da área de transferência não está disponível ao copiar o comando de atualização.",
-  "a44c52a5872e5f6a": "Falha ao copiar o comando de atualização para a área de transferência.",
-  "d301890d58e8e79d": "A API da área de transferência não está disponível ao copiar o comando de reinicialização.",
-  "2bf4d5fc40e2f0fa": "Falha ao copiar o comando de reinicialização para a área de transferência.",
   "5212684812814585": [
     "Atualizar os apps para desktop do Convene em ",
     [
@@ -13910,31 +13905,6 @@
     "? Eles serão fechados e reabertos nessas máquinas."
   ],
   "4b615738deb70c94": "Atualizar tudo",
-  "fcd997c4fbc229c5": "Comando de atualização copiado",
-  "8b21f11b7c0996f8": "Comando de reinício copiado",
-  "9aebed060b7e8b35": [
-    "Execute `",
-    [
-      "command"
-    ],
-    "` em ",
-    [
-      "serverLabel"
-    ],
-    " e reinicie o t3 com as opções de sempre."
-  ],
-  "966bdcf0e0beaf09": [
-    "Pare o t3 em ",
-    [
-      "serverLabel"
-    ],
-    " e reinicie com `",
-    [
-      "command"
-    ],
-    "` usando o mesmo subcomando e as mesmas opções. Isso não atualiza um comando t3 instalado."
-  ],
-  "bb3c0629dd10fa7b": "Não foi possível copiar o comando de atualização",
   "1b9a7ec8537ef018": [
     "Atualizar o app para desktop do Convene que executa ",
     [
@@ -13943,7 +13913,7 @@
     "? Ele será fechado e reaberto nessa máquina."
   ],
   "791034d8f578b489": "Copiar comando de atualização",
-  "e57d9acafee56822": "Copiar comando de reinício",
+  "8c199374240a0587": "Compilar o Convene a partir do código-fonte",
   "bbcecf4812943489": "Atualizar",
   "0f653542ff9c0cae": [
     [
@@ -16419,8 +16389,8 @@
     "."
   ],
   "32fc030f2962f0cf": "Conecte-se a este servidor para verificar as versões.",
-  "14cba9a2080ebbc9": "Este servidor não permite consultas ao registro. Atualize-o antes de trocar de canal.",
-  "5d381e48fec89417": "Não foi possível verificar o registro npm deste ambiente. Verifique a conexão e as configurações do registro.",
+  "6200892e7f50e61a": "Este servidor não permite verificar versões. Atualize-o antes de mudar de canal.",
+  "08df3f575ffa0a6c": "Não foi possível verificar as versões do Convene. Verifique a conexão e tente novamente.",
   "86fc7cdafcf9b958": "Conecte-se a um servidor para verificar as versões.",
   "b7aedb07ed89a954": "Não foi possível saber se este ambiente roda neste computador.",
   "6f0b47519a5e3916": "O encaminhamento de portas precisa do app para desktop.",
@@ -29990,15 +29960,6 @@
   "0be6b2546df12f66": "Parar",
   "7dbd7e8943e8931f": "Abrindo microfone…",
   "efa31f38b611e912": "Não foi possível reproduzir esta gravação. Tente gravar novamente.",
-  "5e863511e8af63b1": "iPhone e iPad",
-  "9c44d877725e13a7": "Conecte-se ao seu servidor pelo celular ou tablet.",
-  "a70037f5ab490816": [
-    "Link da ",
-    [
-      "store"
-    ]
-  ],
-  "cdcdc54a444a3636": "Escaneie com a câmera do celular.",
   "3f2d35c74165d3fb": [
     "Não recomendamos gerenciar várias contas ",
     {
@@ -34509,12 +34470,11 @@
       "title"
     ]
   ],
-  "f185179de4cad4e1": [
-    "Não foi possível encontrar a versão mais recente de ",
+  "e6cd78756e40a1a3": [
+    "Nenhuma versão compatível do Convene foi publicada. Compile a partir do código-fonte seguindo as instruções em ",
     [
-      "label"
-    ],
-    " no registro npm deste ambiente."
+      "url"
+    ]
   ],
   "6809d46f90948c8f": "Verificando versões…",
   "9009d3dd5fa62bb6": [
@@ -35332,8 +35292,6 @@
   "44d8a71d6a8af6ff": "canal de versões estável latest nightly pré-lançamento",
   "57e546f4a6e5972e": "Comando t3",
   "53950e7deed2d40e": "cli terminal shell path instalar linha de comando",
-  "91b2507cf21becbe": "App móvel",
-  "9fd00997254ee3c0": "celular tablet iPhone iPad iOS Android App Store Google Play QR",
   "85f5f7c3376675f8": "Página de boas-vindas",
   "52cc0414cbdbfbcf": "integração configuração primeira execução primeiros passos agentes importar projetos",
   "c3bdc69d53bbc007": "Política de privacidade",
@@ -36174,15 +36132,12 @@
     ],
     " primeiro"
   ],
-  "5bf1bff850b56ce0": [
+  "f57761d865b184ab": [
+    "não foi possível verificar a compatibilidade do banco de dados com a versão ",
     [
       "version"
     ],
-    " é anterior às verificações de banco de dados; aguarde uma versão ",
-    [
-      "to"
-    ],
-    " mais nova"
+    ""
   ],
   "666705b3d02b63b1": [
     "o banco de dados dele tem alterações que ",
@@ -36206,14 +36161,10 @@
     ],
     " primeiro."
   ],
-  "60e720e394f3ad68": [
-    "Este app não pode mudar: ",
+  "5feb1f62d9ae8857": [
+    "O aplicativo não pode mudar de canal porque não foi possível verificar a compatibilidade do banco de dados com a versão ",
     [
       "version"
-    ],
-    " é anterior às verificações de banco de dados; aguarde uma versão mais recente de ",
-    [
-      "to"
     ],
     "."
   ],
@@ -36233,13 +36184,7 @@
     " as tenha."
   ],
   "95e8a42009e3e264": "Este app não pode mudar: o servidor dele não está conectado, então o banco de dados não pode ser verificado.",
-  "87bfe43f232120be": [
-    "execute `",
-    [
-      "command"
-    ],
-    "` lá"
-  ],
+  "c58e149d2110afa6": "mude de canal manualmente usando a CLI do Convene deste host e o mesmo diretório de dados",
   "57b3e781016d3dff": "roda uma build de pré-visualização",
   "c046472a4d7893f5": "mude o canal de atualização nessa máquina",
   "a939bb5278f574b8": "mude o app para Mac naquele Mac",

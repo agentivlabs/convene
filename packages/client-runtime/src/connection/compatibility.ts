@@ -1,6 +1,8 @@
+import { CONVENE_SOURCE_URL } from "@t3tools/shared/cliRelease";
 import { msg } from "gt-i18n";
 import { translatableDetail } from "../errors/translatable.ts";
 import {
+  supportsConveneServerUpdate,
   CLIENT_CAPABILITIES_QUERY_PARAM,
   HTTP_USAGE_LIMIT_SOURCES_CAPABILITY,
   ORCHESTRATION_PROTOCOL_QUERY_PARAM,
@@ -19,6 +21,8 @@ export function orchestrationProtocolCompatibilityError(
   if (serverProtocolVersion === ORCHESTRATION_PROTOCOL_VERSION) {
     return null;
   }
+  const canUpdate =
+    serverProtocolVersion >= 1 && supportsConveneServerUpdate(descriptor.capabilities);
   return serverProtocolVersion > ORCHESTRATION_PROTOCOL_VERSION
     ? new ConnectionBlockedError({
         reason: "unsupported",
@@ -30,17 +34,10 @@ export function orchestrationProtocolCompatibilityError(
         reason: "unsupported",
         ...translatableDetail(
           msg`This client requires a newer server. Update Convene on ${{ host: descriptor.label }} to connect.`,
+          ...(canUpdate ? [] : [msg`Build Convene from source at ${{ url: CONVENE_SOURCE_URL }}`]),
         ),
-        ...(canSelfUpdate(descriptor) ? { serverUpdateRequired: true } : {}),
+        ...(canUpdate ? { serverUpdateRequired: true } : {}),
       });
-}
-
-function canSelfUpdate(descriptor: ExecutionEnvironmentDescriptor): boolean {
-  const { serverSelfUpdate, desktopAppUpdate } = descriptor.capabilities;
-  return (
-    serverSelfUpdate !== undefined &&
-    (serverSelfUpdate !== "desktop-managed" || desktopAppUpdate === true)
-  );
 }
 
 export function appendOrchestrationProtocol(socketUrl: string): string {
