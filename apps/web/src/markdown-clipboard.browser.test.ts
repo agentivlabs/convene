@@ -12,6 +12,16 @@ import {
 import { markdownTree, wordsHast } from "./markdown/wordsHast";
 
 describe("restoring pasted Markdown links", () => {
+  it("keeps a thread URL ending in an underscore bare only for a matching anchor", () => {
+    const url = "https://convene.test/threads/env/thread_";
+    const html = `<a href="${url}">${url}</a>`;
+    expect(restorePastedMarkdownLinks(url + "\n", html, url)).toBe(url + "\n");
+    const other = html.replace("convene.test", "other.test");
+    expect(restorePastedMarkdownLinks(url, other, url)).toBe(
+      restorePastedMarkdownLinks(url, other),
+    );
+  });
+
   it.each([
     {
       case: "repeated labels with distinct destinations",

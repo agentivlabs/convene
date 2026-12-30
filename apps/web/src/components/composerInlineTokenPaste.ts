@@ -3,6 +3,7 @@ import type {
   ComposerContextClipboardFragment,
   ComposerContextRecord,
   ScopedThreadRef,
+  ThreadContextRecord,
 } from "@t3tools/contracts";
 import {
   COMPOSER_CONTEXT_CLIPBOARD_MIME,
@@ -13,10 +14,13 @@ import {
   collectComposerContextReferences,
   formatComposerContextReference,
   replaceComposerContextReferences,
+  threadContextRecord,
   threadLinkContextReferences,
 } from "@t3tools/shared/composerContextReferences";
-
+import { DEFAULT_HOSTED_APP_URL } from "@t3tools/shared/connectAuth";
 import { restorePastedMarkdownLinks } from "@t3tools/shared/markdownClipboard";
+import { hostedThreadLink, parseThreadLinkHref } from "@t3tools/shared/threadLinks";
+import { copiedThreadLinkOrigin } from "~/hostedPairing";
 import { readThreadShell } from "~/state/entities";
 
 const threadTitle = (ref: ScopedThreadRef) => readThreadShell(ref)?.title;
@@ -30,17 +34,53 @@ export function readPastedPlainText(clipboardData: Pick<DataTransfer, "getData">
     .replace(/\r\n?/g, "\n");
 }
 
+export interface PastedComposerClipboard {
+  readonly text: string;
+  readonly context: ComposerContextClipboardFragment | null;
+  readonly thread?: ThreadContextRecord;
+}
+
+// The shared Markdown scanner already handles public links. Other origins must match Copy link exactly.
+function pastedWorkspaceThread(href: string, copied: ComposerContextClipboardFragment | null) {
+  if (!href.startsWith("http")) return null;
+  const origin = copiedThreadLinkOrigin();
+  if (origin === DEFAULT_HOSTED_APP_URL || !href.startsWith(`${origin}/threads/`)) return null;
+  const link = parseThreadLinkHref(href, [origin]);
+  // The thread shell key uses the first NUL to separate the environment and thread IDs.
+  if (!link?.environmentId || link.environmentId.includes("\u0000")) return null;
+  const ref = { environmentId: link.environmentId, threadId: link.threadId };
+  if (hostedThreadLink(ref, origin) !== href) return null;
+
+  if (!copied) return threadContextRecord(ref, threadTitle(ref) ?? "Thread");
+  const record = copied.records.length === 1 ? copied.records[0] : undefined;
+  return record?.kind === "thread" &&
+    "threadId" in record &&
+    record.environmentId === ref.environmentId &&
+    record.threadId === ref.threadId
+    ? record
+    : null;
+}
+
 export function readPastedComposerClipboard(
   clipboardData: Pick<DataTransfer, "getData">,
   plainTextOnly = false,
-) {
+): PastedComposerClipboard {
   const plain = readPastedPlainText(clipboardData);
   if (plainTextOnly || !plain) return { text: plain, context: null };
   const html = clipboardData.getData("text/html");
-  const text = restorePastedMarkdownLinks(plain, html);
   const copied =
     decodeComposerContextFragment(clipboardData.getData(COMPOSER_CONTEXT_CLIPBOARD_MIME)) ??
     decodeComposerContextClipboardHtml(html);
+  const candidate = plain.trimEnd();
+  const thread = pastedWorkspaceThread(candidate, copied);
+  const text = restorePastedMarkdownLinks(plain, html, thread ? candidate : undefined);
+  if (thread && text === plain) {
+    return {
+      text,
+      thread,
+      context: { version: 1, source: { environmentId: thread.environmentId }, records: [thread] },
+    };
+  }
   const threads = threadLinkContextReferences(text, copied?.records ?? [], threadTitle);
   const source =
     copied?.source ??
@@ -69,10 +109,8 @@ export function readPastedComposerClipboard(
   return { text, context };
 }
 
-export type PastedComposerClipboard = ReturnType<typeof readPastedComposerClipboard>;
-
 export function importPastedComposerText(
-  { text: pastedText, context: fragment }: PastedComposerClipboard,
+  { text: pastedText, context: fragment, thread }: PastedComposerClipboard,
   importContextFragment?: (
     fragment: ComposerContextClipboardFragment,
   ) => ReadonlyMap<string, string>,
@@ -84,6 +122,12 @@ export function importPastedComposerText(
     const id = rewrittenIds.get(contextId);
     return id ? ComposerContextId.make(id) : undefined;
   };
+  if (thread) {
+    const contextId = nextId(thread.contextId);
+    if (!contextId) return pastedText;
+    const trailing = pastedText.slice(pastedText.trimEnd().length);
+    return formatComposerContextReference({ ...thread, contextId }) + trailing;
+  }
   const text = replaceComposerContextReferences(pastedText, (occurrence) => {
     const contextId = nextId(occurrence.contextId);
     return contextId

@@ -68,6 +68,11 @@ describe("writePngToClipboard", () => {
 });
 
 describe("resolveActiveReferenceCopyTarget", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+  });
+
   const envId = EnvironmentId.make("env-1");
   const threadRef = { environmentId: envId, threadId: ThreadId.make("thread-1") };
   const thread = {
@@ -268,6 +273,7 @@ describe("resolveActiveReferenceCopyTarget", () => {
   });
 
   it("copies side chat and linked thread references when open in the right panel", () => {
+    vi.stubGlobal("window", { location: new URL("http://convene.test:3773/env-1/thread-1") });
     expect(
       resolveActiveReferenceCopyTarget({
         activeSurface: {
@@ -281,7 +287,7 @@ describe("resolveActiveReferenceCopyTarget", () => {
       }),
     ).toMatchObject({
       kind: "thread",
-      value: "https://app.t3.codes/threads/env-1/side-1",
+      value: "http://convene.test:3773/threads/env-1/side-1",
       description: "Side investigation",
       successTitle: "Thread copied",
     });
@@ -301,10 +307,42 @@ describe("resolveActiveReferenceCopyTarget", () => {
       }),
     ).toMatchObject({
       kind: "thread",
-      value: "https://app.t3.codes/threads/env-2/remote-1",
+      value: "http://convene.test:3773/threads/env-2/remote-1",
       description: "Remote thread",
       successTitle: "Thread copied",
     });
+  });
+
+  it("copies only the serving origin and the escaped thread route unless the build specifies a host", () => {
+    vi.stubGlobal("window", {
+      location: new URL("https://user:pass@proxy.test:8443/workspace?host=private#token=secret"),
+    });
+    const ref = {
+      environmentId: EnvironmentId.make("env/one"),
+      threadId: ThreadId.make("a b?#%2F"),
+    };
+    const link = () =>
+      resolveActiveReferenceCopyTarget({
+        activeSurface: null,
+        thread: { ...thread, threadRef: ref },
+      })?.value;
+    expect(link()).toBe("https://proxy.test:8443/threads/env%2Fone/a%20b%3F%23%252F");
+    vi.stubEnv("VITE_HOSTED_APP_URL", "https://user:pass@links.test/path?host=private#secret");
+    expect(link()).toBe("https://links.test/threads/env%2Fone/a%20b%3F%23%252F");
+    for (const invalid of ["file:///tmp/app", "ftp://links.test", "invalid"]) {
+      vi.stubEnv("VITE_HOSTED_APP_URL", invalid);
+      expect(link()).toBe("https://proxy.test:8443/threads/env%2Fone/a%20b%3F%23%252F");
+    }
+  });
+
+  it("keeps hosted links in the desktop shell and static web app", () => {
+    const location = new URL("http://localhost:3773/");
+    const link = () => resolveActiveReferenceCopyTarget({ activeSurface: null, thread })?.value;
+    vi.stubGlobal("window", { location, desktopBridge: {} });
+    expect(link()).toBe("https://app.t3.codes/threads/env-1/thread-1");
+    vi.stubGlobal("window", { location });
+    vi.stubEnv("VITE_HOSTED_APP_CHANNEL", "nightly");
+    expect(link()).toBe("https://app.t3.codes/threads/env-1/thread-1");
   });
 
   it("preserves thread and linked PR fallback when the right panel is closed", () => {

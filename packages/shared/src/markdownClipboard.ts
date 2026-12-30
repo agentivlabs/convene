@@ -342,7 +342,11 @@ export function setBareLinkMeasure(measure: (text: string) => number | undefined
 const LIST_MARKER = /(?:\d{1,9}[.)]|[•◦▪‣·*+-])(?=\s)/y;
 
 /** Restores link destinations only when the HTML and plain clipboard describe the same text. */
-export function restorePastedMarkdownLinks(plain: string, html: string): string {
+export function restorePastedMarkdownLinks(
+  plain: string,
+  html: string,
+  keepBareUrl?: string,
+): string {
   if (!plain || !/<a[\s>]/i.test(html)) return plain;
   // Template contents stay inert, including resources and custom elements.
   const template = document.createElement("template");
@@ -375,10 +379,16 @@ export function restorePastedMarkdownLinks(plain: string, html: string): string 
       }
     }
   }
-  for (const anchor of fragment.querySelectorAll("a[href]")) {
+  const anchors = fragment.querySelectorAll("a[href]");
+  for (const anchor of anchors) {
     // Linked identifiers in API docs code samples must stay literal code.
     if (anchor.closest("pre, code")) continue;
-    const href = anchor.getAttribute("href")?.trim() ?? "";
+    const rawHref = anchor.getAttribute("href");
+    // A thread ID can end in punctuation that Markdown would drop from a bare URL.
+    if (anchors.length === 1 && rawHref === keepBareUrl && anchor.textContent === keepBareUrl) {
+      return plain;
+    }
+    const href = rawHref?.trim() ?? "";
     if (!/^(?:https?:\/\/|mailto:)/i.test(href)) continue;
     let url: URL;
     try {

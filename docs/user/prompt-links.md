@@ -40,4 +40,6 @@ T3 Code strips invisible characters (such as zero-width and hidden tag character
 
 ## Share a thread
 
-**Copy thread** copies a link (`https://app.t3.codes/threads/<environment>/<thread>`) that opens in T3 Code on desktop, web, or mobile and pastes into any composer as a thread chip. Only someone connected to the machine running that thread can view it.
+Choose **Copy link** from a thread’s menu to share it. In a self-hosted Convene browser workspace, the link uses the workspace address by default, for example `https://convene.example.com/threads/<environment>/<thread>`. Desktop, mobile, and hosted web apps keep their configured hosted address. The recipient must be able to reach the workspace and be paired with the machine running the thread.
+
+Paste the link into a composer in the same workspace to insert a thread chip. If the destination agent can’t read that thread, the link stays as text.

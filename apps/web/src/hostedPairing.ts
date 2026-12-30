@@ -1,6 +1,7 @@
 import { DEFAULT_HOSTED_APP_URL } from "@t3tools/shared/connectAuth";
 
 import { getPairingTokenFromUrl, setPairingTokenOnUrl } from "@t3tools/shared/remote";
+import { parseUrl } from "@t3tools/shared/url";
 
 export interface HostedPairingRequest {
   readonly host: string;
@@ -29,6 +30,19 @@ function originFromUrl(value: string): string | null {
   } catch {
     return null;
   }
+}
+
+export function copiedThreadLinkOrigin(): string {
+  const override = import.meta.env.VITE_HOSTED_APP_URL?.trim();
+  const hosted = override ? parseUrl(override) : null;
+  if (hosted?.protocol === "http:" || hosted?.protocol === "https:") return hosted.origin;
+  if (typeof window === "undefined" || window.desktopBridge || configuredHostedAppChannel()) {
+    return DEFAULT_HOSTED_APP_URL;
+  }
+  const location = window.location;
+  return location?.protocol === "http:" || location?.protocol === "https:"
+    ? location.origin
+    : DEFAULT_HOSTED_APP_URL;
 }
 
 export function isHostedStaticApp(url?: URL): boolean {

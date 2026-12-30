@@ -12,7 +12,7 @@ import type { M } from "gt-i18n";
 
 export interface ThreadReferenceCopyTarget {
   readonly kind: "pull-request" | "thread";
-  /** The plain text: a PR URL, or a link that opens the thread from anywhere. */
+  /** The plain-text PR or thread URL. */
   readonly value: string;
   /** What a toast or palette row shows for the copy. */
   readonly description: string;
@@ -24,8 +24,8 @@ export interface ThreadReferenceCopyTarget {
 }
 
 /**
- * A link that opens the thread from anywhere, through `hostedAppUrl`, this build's hosted app. It
- * pastes back as a chip into any composer whose agent reads that thread's machine.
+ * The caller can supply the workspace or hosted app origin. The clipboard record lets a
+ * composer restore the thread chip when its agent can read the thread.
  */
 export function threadChipCopyTarget(
   threadRef: ScopedThreadRef,
