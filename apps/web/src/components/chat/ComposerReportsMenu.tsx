@@ -15,9 +15,10 @@ import { isElementOfAnyWindow, useOwnerWindow } from "~/lib/ownerWindow";
 import { cn } from "~/lib/utils";
 import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
-import { Input } from "../ui/input";
+import { InputGroup, InputGroupAddon, InputGroupInput } from "../ui/input-group";
 import { ScrollArea } from "../ui/scroll-area";
 import { ComposerBanner } from "./ComposerBanner";
+import { ComposerFilterGrid } from "./ComposerFilterGrid";
 import {
   VAULT_REPORTS,
   VAULT_REPORT_COUNT_BY_GROUP,
@@ -70,8 +71,16 @@ export const ComposerReportsMenu = memo(function ComposerReportsMenu(props: {
     const option = drawerRef.current.querySelector<HTMLElement>(
       `[data-report-id="${CSS.escape(activeReport.id)}"]`,
     );
-    option?.scrollIntoView({ block: "nearest" });
-  }, [activeReport?.id]);
+    const viewport = option?.closest<HTMLElement>('[data-slot="scroll-area-viewport"]');
+    if (!option || !viewport) return;
+    const row = option.getBoundingClientRect();
+    const bounds = viewport.getBoundingClientRect();
+    const padding = Number.parseFloat(view.getComputedStyle(viewport).scrollPaddingTop) || 0;
+    const inset = Math.min(padding, Math.max(0, (bounds.height - row.height) / 2));
+    if (row.top < bounds.top + inset) viewport.scrollTop -= bounds.top + inset - row.top;
+    else if (row.bottom > bounds.bottom - inset)
+      viewport.scrollTop += row.bottom - bounds.bottom + inset;
+  }, [activeReport?.id, view]);
 
   const closeOnOutsidePointer = useEffectEvent((event: PointerEvent) => {
     const drawer = drawerRef.current;
@@ -115,7 +124,7 @@ export const ComposerReportsMenu = memo(function ComposerReportsMenu(props: {
 
     if (event.key === "Enter") {
       if (event.shiftKey || event.altKey || event.metaKey || event.ctrlKey) return;
-      if (target.closest("[data-reports-group-pill]") || target.closest("[data-reports-control]")) {
+      if (target.closest("[data-composer-filter]") || target.closest("[data-reports-control]")) {
         return;
       }
       if (!activeReport) return;
@@ -128,7 +137,7 @@ export const ComposerReportsMenu = memo(function ComposerReportsMenu(props: {
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- focuses the search input on open and wires outside-click and keyboard dismissal listeners
   useEffect(() => {
     const rafId = view.requestAnimationFrame(() => {
-      searchInputRef.current?.focus({ preventScroll: true });
+      searchInputRef.current?.focus();
     });
     const onPointerDown = (event: PointerEvent) => closeOnOutsidePointer(event);
     const onKeyDown = (event: KeyboardEvent) => handleKeyDown(event);
@@ -188,14 +197,8 @@ export const ComposerReportsMenu = memo(function ComposerReportsMenu(props: {
     );
   };
 
-  return (
-    <ComposerBanner.Surface
-      ref={drawerRef}
-      role="dialog"
-      aria-label={gt`Vault reports`}
-      data-composer-reports-drawer="true"
-      className="flex min-h-0 w-full flex-col overflow-hidden pb-(--chat-composer-attachment-overlap)"
-    >
+  const content = (
+    <div className="flex min-h-0 flex-col overflow-y-auto overscroll-contain">
       <div className="flex min-w-0 shrink-0 items-center justify-between gap-2 border-b border-border/60 px-3 py-1 sm:px-3.5 sm:py-2.5 [@media(max-height:700px)]:py-1">
         <div className="flex min-w-0 items-center gap-2">
           <FileTextIcon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
@@ -221,16 +224,15 @@ export const ComposerReportsMenu = memo(function ComposerReportsMenu(props: {
         </Button>
       </div>
 
-      <div className="flex min-w-0 shrink-0 flex-col gap-1 border-b border-border/60 px-3 py-1 sm:gap-2 sm:px-3.5 sm:py-2.5 [@media(max-height:700px)]:gap-1 [@media(max-height:700px)]:py-1">
-        <div className="relative min-w-0">
+      <div className="flex min-h-24 min-w-0 flex-col gap-1 border-b border-border/60 px-3 py-1 sm:gap-2 sm:px-3.5 sm:py-2.5 [@media(max-height:700px)]:gap-1 [@media(max-height:700px)]:py-1">
+        <InputGroup className="shrink-0">
           <label htmlFor={searchInputId} className="sr-only">
             {gt`Filter reports by name, standard, requirement, or topic`}
           </label>
-          <SearchIcon
-            aria-hidden="true"
-            className="pointer-events-none absolute top-1/2 left-2.5 z-10 size-3.5 -translate-y-1/2 text-muted-foreground"
-          />
-          <Input
+          <InputGroupAddon>
+            <SearchIcon aria-hidden="true" className="size-3.5" />
+          </InputGroupAddon>
+          <InputGroupInput
             id={searchInputId}
             ref={searchInputRef}
             nativeInput
@@ -244,75 +246,47 @@ export const ComposerReportsMenu = memo(function ComposerReportsMenu(props: {
             value={query}
             onChange={(event) => setQuery(event.currentTarget.value)}
             placeholder={gt`Filter by standard (CIP-002–015), report name, or topic...`}
-            className="w-full [&_[data-slot=input]]:ps-8 [&_[data-slot=input]]:pe-7"
           />
           {query.length > 0 ? (
-            <Button
-              data-reports-control="clear-query"
-              size="icon-micro"
-              variant="ghost-muted"
-              aria-label={gt`Clear report filter`}
-              className="absolute top-1/2 right-1.5 z-10 -translate-y-1/2"
-              onClick={() => {
-                setQuery("");
-                searchInputRef.current?.focus({ preventScroll: true });
-              }}
-            >
-              <XIcon aria-hidden="true" />
-            </Button>
-          ) : null}
-        </div>
-
-        <div
-          role="group"
-          aria-label={gt`Filter reports by standard or view group`}
-          className="flex min-w-0 items-center gap-1 overflow-x-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-        >
-          <button
-            type="button"
-            data-reports-group-pill="all"
-            aria-pressed={selectedGroup === "all"}
-            className={cn(
-              "inline-flex h-5.5 shrink-0 cursor-pointer items-center gap-1 rounded-full border px-2 font-medium text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:h-6 sm:px-2.5 [@media(max-height:520px)]:h-5",
-              selectedGroup === "all"
-                ? "border-primary bg-primary text-primary-foreground"
-                : "border-border/70 bg-secondary/60 text-secondary-foreground hover:bg-accent hover:text-accent-foreground",
-            )}
-            onClick={() => setSelectedGroup("all")}
-          >
-            <span>{gt`All`}</span>
-            <span className="tabular-nums opacity-80">({VAULT_REPORTS.length})</span>
-          </button>
-          {VAULT_REPORT_GROUPS.map((group) => {
-            const isSelected = selectedGroup === group.id;
-            const count = VAULT_REPORT_COUNT_BY_GROUP[group.id];
-            return (
-              <button
-                key={group.id}
-                type="button"
-                data-reports-group-pill={group.id}
-                aria-pressed={isSelected}
-                className={cn(
-                  "inline-flex h-5.5 shrink-0 cursor-pointer items-center gap-1 rounded-full border px-2 font-medium text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:h-6 sm:px-2.5 [@media(max-height:520px)]:h-5",
-                  isSelected
-                    ? "border-primary bg-primary text-primary-foreground"
-                    : "border-border/70 bg-secondary/60 text-secondary-foreground hover:bg-accent hover:text-accent-foreground",
-                )}
-                onClick={() => setSelectedGroup(group.id)}
+            <InputGroupAddon align="inline-end">
+              <Button
+                data-reports-control="clear-query"
+                size="icon-micro"
+                variant="ghost-muted"
+                aria-label={gt`Clear report filter`}
+                onClick={() => {
+                  setQuery("");
+                  searchInputRef.current?.focus();
+                }}
               >
-                <span>{group.shortLabel}</span>
-                <span className="tabular-nums opacity-80">({count})</span>
-              </button>
-            );
-          })}
-        </div>
+                <XIcon aria-hidden="true" />
+              </Button>
+            </InputGroupAddon>
+          ) : null}
+        </InputGroup>
+
+        <ComposerFilterGrid
+          label={gt`Filter reports by standard or view group`}
+          options={[
+            { value: "all", label: gt`All`, count: VAULT_REPORTS.length },
+            ...VAULT_REPORT_GROUPS.map((group) => ({
+              value: group.id,
+              label: group.standardCode,
+              count: VAULT_REPORT_COUNT_BY_GROUP[group.id],
+            })),
+          ]}
+          value={selectedGroup}
+          onChange={setSelectedGroup}
+        />
       </div>
 
       {filteredReports.length > 0 ? (
         <ScrollArea
+          chainVerticalScroll
           scrollFade
           focusRing={false}
-          className="flex h-auto min-h-0 max-h-72 flex-1 flex-col [&_[data-slot=scroll-area-viewport]]:h-auto [&_[data-slot=scroll-area-viewport]]:min-h-0 [&_[data-slot=scroll-area-viewport]]:flex-1"
+          // Give up result space down to one row before the filter grid starts scrolling.
+          className="flex h-auto min-h-20 max-h-72 flex-1 shrink-[999] flex-col [&_[data-slot=scroll-area-viewport]]:h-auto [&_[data-slot=scroll-area-viewport]]:min-h-0 [&_[data-slot=scroll-area-viewport]]:flex-1"
           data-reports-scroll-area="true"
         >
           <div
@@ -390,7 +364,7 @@ export const ComposerReportsMenu = memo(function ComposerReportsMenu(props: {
             onClick={() => {
               setQuery("");
               setSelectedGroup("all");
-              searchInputRef.current?.focus({ preventScroll: true });
+              searchInputRef.current?.focus();
             }}
           >
             {gt`Show all reports`}
@@ -403,6 +377,18 @@ export const ComposerReportsMenu = memo(function ComposerReportsMenu(props: {
           {gt`Select a report to insert an editable plain-language request, or press Esc to ask in your own words.`}
         </p>
       </div>
+    </div>
+  );
+
+  return (
+    <ComposerBanner.Surface
+      ref={drawerRef}
+      role="dialog"
+      aria-label={gt`Vault reports`}
+      data-composer-reports-drawer="true"
+      className="flex min-h-0 w-full flex-col overflow-hidden pb-(--chat-composer-attachment-overlap)"
+    >
+      {content}
     </ComposerBanner.Surface>
   );
 });
