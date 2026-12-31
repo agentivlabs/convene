@@ -6,7 +6,7 @@ import {
   ORCHESTRATION_V2_WS_METHODS,
   ProviderInstanceId,
   ServerConfig,
-  type ThreadId,
+  ThreadId,
   WS_METHODS,
   WsRpcGroup,
   type OrchestrationV2ShellStreamItem,
@@ -27,6 +27,8 @@ import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 import { RpcSchema } from "effect/rpc";
 
+import { isCipDemo, projects, runs, runReview, sampleThreads } from "./cip-010/fixtures";
+import type { Period, Scope } from "./cip-010/review";
 import { APP_VERSION } from "../../src/branding";
 import {
   OFFLINE_ANTIGRAVITY_INSTANCE,
@@ -288,7 +290,30 @@ export const OFFLINE_AUTH_SESSION = {
   expiresAt: "2099-01-01T00:00:00.000Z",
 } as const;
 
-const OFFLINE_DATASET = createOfflineWorkspaceDataset();
+let dataset = isCipDemo
+  ? createOfflineWorkspaceDataset(projects, sampleThreads, 0)
+  : createOfflineWorkspaceDataset();
+let sequence = 1;
+const listeners = new Set<() => void>();
+
+export function startReview(period: Period, scope: Scope) {
+  const attempt =
+    1 + runs.filter(({ result }) => result.period === period && result.scope === scope).length;
+  const run = runReview(period, scope, runs.length + 1, new Date().toISOString(), attempt);
+  const next = createOfflineWorkspaceDataset([], [run.spec], 0);
+  runs.unshift(run);
+  dataset = {
+    ...dataset,
+    threadShells: [...next.threadShells, ...dataset.threadShells],
+    projectionsByThreadId: new Map([
+      ...dataset.projectionsByThreadId,
+      ...next.projectionsByThreadId,
+    ]),
+  };
+  sequence++;
+  for (const publish of listeners) publish();
+  return ThreadId.make(run.spec.id);
+}
 
 const OFFLINE_SERVER_CONFIG: ServerConfig = {
   ...decodeServerConfig({
@@ -333,39 +358,50 @@ const configSnapshot = {
   config: OFFLINE_SERVER_CONFIG,
 };
 
-const shellSnapshot: OrchestrationV2ShellStreamItem = {
+const shellSnapshot = (): OrchestrationV2ShellStreamItem => ({
   kind: "snapshot",
   snapshot: {
     schemaVersion: 1,
-    snapshotSequence: 1,
-    projects: OFFLINE_DATASET.projects,
-    threads: OFFLINE_DATASET.threadShells,
+    snapshotSequence: sequence,
+    projects: dataset.projects,
+    threads: dataset.threadShells,
     archivedThreads: [],
   },
-};
+});
 
 const subscribeServerConfig = () => makeStaticStream([configSnapshot]);
 
 const rpcHandlers: Readonly<Record<string, (input: never) => unknown>> = {
   [ORCHESTRATION_V2_WS_METHODS.subscribeShell]: () =>
-    makeStaticStream<OrchestrationV2ShellStreamItem>([shellSnapshot, { kind: "synchronized" }]),
+    Stream.callback<OrchestrationV2ShellStreamItem>((queue) =>
+      Effect.acquireRelease(
+        Effect.sync(() => {
+          const publish = () => Queue.offerUnsafe(queue, shellSnapshot());
+          publish();
+          Queue.offerUnsafe(queue, { kind: "synchronized" });
+          listeners.add(publish);
+          return publish;
+        }),
+        (publish) => Effect.sync(() => listeners.delete(publish)),
+      ).pipe(Effect.andThen(Effect.never)),
+    ),
   [ORCHESTRATION_V2_WS_METHODS.subscribeThread]: (input: { readonly threadId: ThreadId }) => {
-    const projection = OFFLINE_DATASET.projectionsByThreadId.get(input.threadId);
+    const projection = dataset.projectionsByThreadId.get(input.threadId);
     if (projection === undefined) return Stream.never;
     return makeStaticStream<OrchestrationV2ThreadStreamItem>([
-      { kind: "snapshot", snapshotSequence: 1, projection },
+      { kind: "snapshot", snapshotSequence: sequence, projection },
       { kind: "synchronized" },
     ]);
   },
   [ORCHESTRATION_V2_WS_METHODS.getThreadFamily]: (input: { readonly threadId: ThreadId }) => {
-    const found = OFFLINE_DATASET.threadShells.find((thread) => thread.id === input.threadId);
+    const found = dataset.threadShells.find((thread) => thread.id === input.threadId);
     if (found === undefined) {
-      return Effect.succeed({ snapshotSequence: 1, threads: [] });
+      return Effect.succeed({ snapshotSequence: sequence, threads: [] });
     }
     const rootThreadId = found.lineage.rootThreadId;
     return Effect.succeed({
-      snapshotSequence: 1,
-      threads: OFFLINE_DATASET.threadShells.filter(
+      snapshotSequence: sequence,
+      threads: dataset.threadShells.filter(
         (thread) => thread.lineage.rootThreadId === rootThreadId,
       ),
     });

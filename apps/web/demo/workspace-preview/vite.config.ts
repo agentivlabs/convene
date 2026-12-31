@@ -14,6 +14,21 @@ const srcDir = NodePath.resolve(webDir, "src");
 const stubsDir = NodePath.resolve(demoDir, "stubs");
 const clientRuntimeSrcDir = NodePath.resolve(repoDir, "packages/client-runtime/src");
 
+const CIP_SIDEBAR_STUBS = new Map<string, string>([
+  [
+    NodePath.resolve(srcDir, "components/threadSidebarWidth.ts"),
+    NodePath.resolve(stubsDir, "demoSidebarWidth.ts"),
+  ],
+  [
+    NodePath.resolve(srcDir, "components/sidebar/SidebarThreadHeader.tsx"),
+    NodePath.resolve(stubsDir, "WorkspaceSidebar.tsx"),
+  ],
+  [
+    NodePath.resolve(srcDir, "components/sidebar/SidebarProjectFolderHeader.tsx"),
+    NodePath.resolve(stubsDir, "WorkspaceSidebar.tsx"),
+  ],
+]);
+
 const DEMO_STUBS = new Map<string, string>([
   [
     NodePath.resolve(clientRuntimeSrcDir, "connection/driver.ts"),
@@ -107,14 +122,20 @@ const DEMO_STUBS = new Map<string, string>([
 ]);
 
 function demoStubsPlugin(): Plugin {
+  const stubs = new Map(DEMO_STUBS);
   return {
     name: "t3code:workspace-preview-demo-stubs",
     enforce: "pre",
+    configResolved({ mode }) {
+      if (mode === "cip-010") {
+        for (const [path, stub] of CIP_SIDEBAR_STUBS) stubs.set(path, stub);
+      }
+    },
     async resolveId(source, importer, options) {
       if (!importer || importer.startsWith(stubsDir)) return null;
       const resolved = await this.resolve(source, importer, { ...options, skipSelf: true });
       if (!resolved) return null;
-      return DEMO_STUBS.get(resolved.id) ?? null;
+      return stubs.get(resolved.id) ?? null;
     },
   };
 }

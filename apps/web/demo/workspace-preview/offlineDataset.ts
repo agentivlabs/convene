@@ -41,7 +41,7 @@ interface SampleMessageSpec {
   readonly streaming?: boolean;
 }
 
-interface SampleThreadSpec {
+export interface SampleThreadSpec {
   readonly id: string;
   readonly projectId: string;
   readonly title: string;
@@ -542,10 +542,12 @@ export interface OfflineWorkspaceDataset {
   readonly projectionsByThreadId: ReadonlyMap<ThreadId, OrchestrationV2ThreadProjection>;
 }
 
-export function createOfflineWorkspaceDataset(): OfflineWorkspaceDataset {
-  const offsetMs = Date.now() - BASE_NOW_MS;
-
-  const projects: OrchestrationProjectShell[] = SAMPLE_PROJECTS.map((project) => ({
+export function createOfflineWorkspaceDataset(
+  workspaceProjects = SAMPLE_PROJECTS,
+  workspaceThreads = SAMPLE_THREADS,
+  offsetMs = Date.now() - BASE_NOW_MS,
+): OfflineWorkspaceDataset {
+  const projects: OrchestrationProjectShell[] = workspaceProjects.map((project) => ({
     ...project,
     createdAt: shiftIso(project.createdAt, offsetMs),
     updatedAt: shiftIso(project.updatedAt, offsetMs),
@@ -554,7 +556,7 @@ export function createOfflineWorkspaceDataset(): OfflineWorkspaceDataset {
   const threadShells: OrchestrationV2ThreadShell[] = [];
   const projectionsByThreadId = new Map<ThreadId, OrchestrationV2ThreadProjection>();
 
-  for (const spec of SAMPLE_THREADS) {
+  for (const spec of workspaceThreads) {
     const threadId = ThreadId.make(spec.id);
     const projectId = ProjectId.make(spec.projectId);
     const parentThreadId = spec.parentThreadId ? ThreadId.make(spec.parentThreadId) : null;

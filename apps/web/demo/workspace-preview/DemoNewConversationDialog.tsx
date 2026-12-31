@@ -17,6 +17,7 @@ import {
 } from "../../src/components/ui/dialog";
 import { useNewThreadHandler } from "../../src/hooks/useHandleNewThread";
 import { useProjects } from "../../src/state/entities";
+import { isWorkspaceLayout } from "./cip-010/fixtures";
 
 export function DemoNewConversationDialog() {
   useCommandPaletteMount();
@@ -41,12 +42,18 @@ export function DemoNewConversationDialog() {
       <DialogPopup className="max-w-md">
         <DialogHeader>
           <DialogTitle>
-            {isAddProject ? "Add project (offline preview)" : "New conversation"}
+            {isWorkspaceLayout
+              ? "Choose a workspace"
+              : isAddProject
+                ? "Add project (offline preview)"
+                : "New conversation"}
           </DialogTitle>
           <DialogDescription>
-            {isAddProject
-              ? "Adding local folders requires a connected desktop or server host. Choose a sample project below to open a draft conversation."
-              : "Choose a sample project to start a local draft conversation."}
+            {isWorkspaceLayout
+              ? "Start a draft thread in a sample workspace."
+              : isAddProject
+                ? "Adding local folders requires a connected desktop or server host. Choose a sample project below to open a draft conversation."
+                : "Choose a sample project to start a local draft conversation."}
           </DialogDescription>
         </DialogHeader>
         <DialogPanel>
@@ -66,9 +73,11 @@ export function DemoNewConversationDialog() {
                   <span className="truncate text-sm font-medium text-foreground">
                     {project.title}
                   </span>
-                  <span className="truncate text-xs font-normal text-muted-foreground">
-                    {project.workspaceRoot}
-                  </span>
+                  {!isWorkspaceLayout && (
+                    <span className="truncate text-xs font-normal text-muted-foreground">
+                      {project.workspaceRoot}
+                    </span>
+                  )}
                 </span>
               </Button>
             ))}

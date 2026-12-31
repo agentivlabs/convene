@@ -12,6 +12,7 @@ import {
   useLocation,
   Link,
 } from "@tanstack/react-router";
+import { useState } from "react";
 import { GTProvider } from "gt-react";
 
 import {
@@ -37,6 +38,14 @@ import { WorkspacePageHeader } from "../../src/components/WorkspacePageHeader";
 import { DraftId, useComposerDraftStore } from "../../src/composerDraftStore";
 import { useShownThreadRouteTarget } from "../../src/hooks/useShownThreadRouteTarget";
 import { AppAtomRegistryProvider } from "../../src/rpc/atomRegistry";
+import { RunThread, Workspace } from "./cip-010/Workspace";
+import {
+  baselineId,
+  isCipDemo,
+  isCurrentLayout,
+  isWorkspaceLayout,
+  runs,
+} from "./cip-010/fixtures";
 import { DemoNewConversationDialog } from "./DemoNewConversationDialog";
 import {
   OFFLINE_DEFAULT_MODEL,
@@ -46,11 +55,15 @@ import {
 
 const OFFLINE_LANDING_DRAFT_ID = DraftId.make("draft-convene-landing");
 const OFFLINE_LANDING_DRAFT_THREAD_ID = ThreadId.make("thread-draft-convene-landing");
+const returnLabel = isWorkspaceLayout ? "Back to workspace" : "Back to conversation";
 const DEFAULT_LANDING_PATH = `/draft/${OFFLINE_LANDING_DRAFT_ID}`;
 
 function ensureLandingDraft(): DraftId {
   const store = useComposerDraftStore.getState();
-  const projectRef = scopeProjectRef(OFFLINE_ENVIRONMENT_ID, OFFLINE_DEFAULT_PROJECT_ID);
+  const projectRef = scopeProjectRef(
+    OFFLINE_ENVIRONMENT_ID,
+    isCipDemo ? baselineId : OFFLINE_DEFAULT_PROJECT_ID,
+  );
   if (store.getDraftSession(OFFLINE_LANDING_DRAFT_ID) === null) {
     store.setProjectDraftThreadId(projectRef, OFFLINE_LANDING_DRAFT_ID, {
       threadId: OFFLINE_LANDING_DRAFT_THREAD_ID,
@@ -76,13 +89,37 @@ function DemoRootLayout() {
                 <Badge variant="outline" size="sm">
                   Offline preview
                 </Badge>
-                <span className="truncate font-medium text-foreground">
-                  Demo data, offline preview
+                <span
+                  className={
+                    isCipDemo
+                      ? "hidden font-medium text-foreground sm:block"
+                      : "truncate font-medium text-foreground"
+                  }
+                >
+                  {isWorkspaceLayout
+                    ? "Workspace proposal"
+                    : isCurrentLayout
+                      ? "Current layout"
+                      : "Demo data, offline preview"}
                 </span>
               </div>
-              <span className="hidden shrink-0 sm:inline">
-                Sample workspace · Live sending disabled · No real accounts
-              </span>
+              {isCipDemo ? (
+                <div className="flex items-center gap-4">
+                  <span className="hidden md:inline">Fictional records · Runs reset on reload</span>
+                  <a
+                    className="shrink-0 font-medium text-indigo-700 hover:underline"
+                    href={isCurrentLayout ? "?layout=workspaces" : "?layout=current"}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    {isCurrentLayout ? "View proposal" : "View current layout"} ↗
+                  </a>
+                </div>
+              ) : (
+                <span className="hidden shrink-0 sm:inline">
+                  Sample workspace · Live sending disabled · No real accounts
+                </span>
+              )}
             </div>
 
             <div className="workspace-demo-shell min-h-0 flex-1 overflow-hidden">
@@ -100,6 +137,25 @@ function DemoRootLayout() {
 
 function DemoChatLayout() {
   const { shownTarget, modalOpen } = useShownThreadRouteTarget();
+  const [notes, setNotes] = useState<Record<string, string>>({});
+  const selected =
+    isWorkspaceLayout && shownTarget?.kind === "server"
+      ? runs.find((run) => run.spec.id === shownTarget.threadRef.threadId)
+      : undefined;
+  if (selected) {
+    const id = selected.spec.id;
+    return (
+      <>
+        <RunThread
+          key={id}
+          run={selected}
+          savedNote={notes[id] ?? ""}
+          onSave={(note) => setNotes((previous) => ({ ...previous, [id]: note }))}
+        />
+        {modalOpen && <Outlet />}
+      </>
+    );
+  }
   return (
     <>
       {shownTarget ? (
@@ -143,13 +199,14 @@ function DemoOfflineSectionNotice({ title }: { readonly title: string }) {
           <Button
             size="sm"
             onClick={() =>
-              void navigate({
-                to: "/draft/$draftId",
-                params: { draftId: ensureLandingDraft() },
-              })
+              void navigate(
+                isWorkspaceLayout
+                  ? { to: "/" }
+                  : { to: "/draft/$draftId", params: { draftId: ensureLandingDraft() } },
+              )
             }
           >
-            Back to conversation
+            {returnLabel}
           </Button>
         </EmptyContent>
       </Empty>
@@ -167,7 +224,7 @@ function DemoSettingsPage() {
     <SidebarInset role="main" className="h-dvh min-h-0 overflow-y-auto">
       <WorkspacePageHeader electron={false} className="border-b border-border">
         <Link to="/settings/about">About</Link>
-        <Link to="/">Back to conversation</Link>
+        <Link to="/">{returnLabel}</Link>
       </WorkspacePageHeader>
       {licenses ? <OpenSourceLicensesPanel /> : <OpenSourceLicensesRow />}
     </SidebarInset>
@@ -196,7 +253,9 @@ const chatLayoutRoute = createRoute({
 const indexRoute = createRoute({
   getParentRoute: () => chatLayoutRoute,
   path: "/",
+  ...(isWorkspaceLayout ? { component: Workspace } : {}),
   beforeLoad: () => {
+    if (isWorkspaceLayout) return;
     throw redirect({
       to: "/draft/$draftId",
       params: { draftId: ensureLandingDraft() },
@@ -245,9 +304,15 @@ const demoRouteTree = rootRoute.addChildren([
 ]);
 
 export function createDemoRouter() {
-  ensureLandingDraft();
+  if (!isCipDemo) ensureLandingDraft();
   const history = createMemoryHistory({
-    initialEntries: [DEFAULT_LANDING_PATH],
+    initialEntries: [
+      isWorkspaceLayout
+        ? "/"
+        : isCurrentLayout
+          ? `/${OFFLINE_ENVIRONMENT_ID}/${runs[0]!.spec.id}`
+          : DEFAULT_LANDING_PATH,
+    ],
   });
   const router = createRouter({
     routeTree: demoRouteTree,
