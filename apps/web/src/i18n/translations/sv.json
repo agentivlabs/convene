@@ -1,4 +1,21 @@
 {
+  "44be669bf7f8da22": "Läs hjälpen för Convene",
+  "83b7883f31f25842": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Läste hjälpen för Convene",
+        "declined": "Nekade läsning av hjälpen för Convene",
+        "failed": "Det gick inte att läsa hjälpen för Convene",
+        "inProgress": "Läser hjälpen för Convene",
+        "other": "Läser hjälpen för Convene",
+        "stopped": "Slutade läsa hjälpen för Convene"
+      }
+    ]
+  ],
+  "b5c8e11a711e4267": "Läste hjälpen för Convene",
+  "d4b73dc5d84ceca7": "Försökte läsa hjälpen för Convene",
   "a412efdadf33bfca": "Den här modellen stöder ljud. Du kan aktivera originalljud i röstinställningarna.",
   "86e2b95d33827ca8": "Röstinställningar",
   "fb3692e31c480e22": "Spela in ljud",

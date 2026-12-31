@@ -1,4 +1,21 @@
 {
+  "44be669bf7f8da22": "Read Convene help",
+  "83b7883f31f25842": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Read Convene help",
+        "declined": "Declined to read Convene help",
+        "failed": "Failed to read Convene help",
+        "inProgress": "Reading Convene help",
+        "other": "Reading Convene help",
+        "stopped": "Stopped reading Convene help"
+      }
+    ]
+  ],
+  "b5c8e11a711e4267": "Consulted Convene help",
+  "d4b73dc5d84ceca7": "Tried to consult Convene help",
   "50b334d6f70f8d11": "Raw audio",
   "e5b62c3f63ffccc9": "Attach a recording instead of transcribing it when the model supports audio.",
   "a412efdadf33bfca": "This model accepts audio. You can turn on raw audio in Voice settings.",

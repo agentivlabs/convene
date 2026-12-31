@@ -1,4 +1,21 @@
 {
+  "44be669bf7f8da22": "Convene-Hilfe lesen",
+  "83b7883f31f25842": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Convene-Hilfe gelesen",
+        "declined": "Lesen der Convene-Hilfe abgelehnt",
+        "failed": "Convene-Hilfe konnte nicht gelesen werden",
+        "inProgress": "Convene-Hilfe wird gelesen",
+        "other": "Convene-Hilfe wird gelesen",
+        "stopped": "Lesen der Convene-Hilfe gestoppt"
+      }
+    ]
+  ],
+  "b5c8e11a711e4267": "Convene-Hilfe aufgerufen",
+  "d4b73dc5d84ceca7": "Versucht, die Convene-Hilfe aufzurufen",
   "50b334d6f70f8d11": "Originalaudio",
   "e5b62c3f63ffccc9": "Wenn das Modell Audio unterstützt, wird die Aufnahme angehängt statt transkribiert.",
   "a412efdadf33bfca": "Dieses Modell unterstützt Audio. Du kannst Originalaudio in den Spracheinstellungen aktivieren.",

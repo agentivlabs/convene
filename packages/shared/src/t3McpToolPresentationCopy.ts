@@ -100,6 +100,7 @@ const DISPLAY_NAMES: ReadonlyMap<string, string> = new Map([
   ["List workspace branches", msg("List workspace branches")],
   ["List preview tabs", msg("List preview tabs")],
   ["Close a preview tab", msg("Close a preview tab")],
+  ["Read Convene help", msg("Read Convene help")],
   ["Read environment preferences", msg("Read environment preferences")],
   ["List linked environments", msg("List linked environments")],
   ["Ask to link an environment", msg("Ask to link an environment")],

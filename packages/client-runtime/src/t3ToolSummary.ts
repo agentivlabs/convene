@@ -1528,6 +1528,11 @@ export function summarizeT3ToolCalls(
           );
       break;
     }
+    case "convene-help":
+      label = done
+        ? resolve(msg("Consulted Convene help"))
+        : resolve(msg("Tried to consult Convene help"));
+      break;
     case "environment-read": {
       const count = selected.length;
       label = done

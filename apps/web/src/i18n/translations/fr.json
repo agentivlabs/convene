@@ -1,4 +1,21 @@
 {
+  "44be669bf7f8da22": "Lire l’aide de Convene",
+  "83b7883f31f25842": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Aide de Convene lue",
+        "declined": "Lecture de l’aide de Convene refusée",
+        "failed": "Impossible de lire l’aide de Convene",
+        "inProgress": "Lecture de l’aide de Convene",
+        "other": "Lecture de l’aide de Convene",
+        "stopped": "Lecture de l’aide de Convene interrompue"
+      }
+    ]
+  ],
+  "b5c8e11a711e4267": "Aide de Convene consultée",
+  "d4b73dc5d84ceca7": "Tentative de consultation de l’aide de Convene",
   "a412efdadf33bfca": "Ce modèle accepte les fichiers audio. Vous pouvez activer l’audio brut dans les paramètres vocaux.",
   "86e2b95d33827ca8": "Paramètres vocaux",
   "fb3692e31c480e22": "Enregistrer un son",

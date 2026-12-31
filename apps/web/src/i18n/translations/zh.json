@@ -1,4 +1,21 @@
 {
+  "44be669bf7f8da22": "阅读 Convene 帮助",
+  "83b7883f31f25842": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "已阅读 Convene 帮助",
+        "declined": "已拒绝阅读 Convene 帮助",
+        "failed": "无法阅读 Convene 帮助",
+        "inProgress": "正在阅读 Convene 帮助",
+        "other": "正在阅读 Convene 帮助",
+        "stopped": "已停止阅读 Convene 帮助"
+      }
+    ]
+  ],
+  "b5c8e11a711e4267": "已查阅 Convene 帮助",
+  "d4b73dc5d84ceca7": "已尝试查阅 Convene 帮助",
   "a412efdadf33bfca": "此模型支持音频。你可以在语音设置中开启原始音频。",
   "86e2b95d33827ca8": "语音设置",
   "fb3692e31c480e22": "录音",

@@ -1,4 +1,21 @@
 {
+  "44be669bf7f8da22": "Convene のヘルプを読む",
+  "83b7883f31f25842": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Convene のヘルプを読み込みました",
+        "declined": "Convene のヘルプの読み込みを拒否しました",
+        "failed": "Convene のヘルプを読み込めませんでした",
+        "inProgress": "Convene のヘルプを読み込んでいます",
+        "other": "Convene のヘルプを読み込んでいます",
+        "stopped": "Convene のヘルプの読み込みを停止しました"
+      }
+    ]
+  ],
+  "b5c8e11a711e4267": "Convene のヘルプを参照しました",
+  "d4b73dc5d84ceca7": "Convene のヘルプの参照を試みました",
   "a412efdadf33bfca": "このモデルは音声に対応しています。音声設定で「音声をそのまま送信」をオンにできます。",
   "86e2b95d33827ca8": "音声設定",
   "fb3692e31c480e22": "録音する",

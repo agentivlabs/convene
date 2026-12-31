@@ -1,4 +1,21 @@
 {
+  "44be669bf7f8da22": "Przeczytaj pomoc Convene",
+  "83b7883f31f25842": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Przeczytano pomoc Convene",
+        "declined": "Odrzucono prośbę o przeczytanie pomocy Convene",
+        "failed": "Nie udało się przeczytać pomocy Convene",
+        "inProgress": "Czytanie pomocy Convene",
+        "other": "Czytanie pomocy Convene",
+        "stopped": "Zatrzymano czytanie pomocy Convene"
+      }
+    ]
+  ],
+  "b5c8e11a711e4267": "Sprawdzono pomoc Convene",
+  "d4b73dc5d84ceca7": "Próbowano sprawdzić pomoc Convene",
   "a412efdadf33bfca": "Ten model obsługuje dźwięk. W ustawieniach głosu możesz włączyć oryginalne audio.",
   "86e2b95d33827ca8": "Ustawienia głosu",
   "fb3692e31c480e22": "Nagraj dźwięk",

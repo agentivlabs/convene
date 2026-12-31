@@ -1601,6 +1601,23 @@ const T3_TOOL_SENTENCES: ReadonlyMap<string, T3ToolSentence> = new Map<string, T
     },
   ],
   [
+    "Read\nReading\nRead\nConvene help",
+    {
+      detail: ({ status }: { status: string }) =>
+        msg`${select(
+          { status },
+          {
+            inProgress: "Reading Convene help",
+            completed: "Read Convene help",
+            failed: "Failed to read Convene help",
+            declined: "Declined to read Convene help",
+            stopped: "Stopped reading Convene help",
+            other: "Reading Convene help",
+          },
+        )}`,
+    },
+  ],
+  [
     "Read\nReading\nRead\nenvironment preferences",
     {
       detail: ({ status }: { status: string }) =>
